@@ -1,0 +1,12 @@
+{
+  "name": "local-llm-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shot": "node scripts/shot.mjs",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
