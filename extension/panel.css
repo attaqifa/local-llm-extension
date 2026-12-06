@@ -43,7 +43,7 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 #tab-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #context > :not([hidden], .screen-reader) { margin-bottom: 12px; }
 .status { overflow-wrap: anywhere; }
-.connection-problem, .setting-row, .composer-footer, .language-field, .dialog-actions {
+.connection-problem, .setting-row, .dialog-actions {
   display: flex; align-items: center; gap: 8px; justify-content: space-between;
 }
 .connection-problem { background: #fff5de; color: #704f16; border-radius: 8px; padding: 5px 9px 5px 12px; font-size: 13px; }
@@ -75,7 +75,6 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .turn + .turn { padding-top: 16px; border-top: 1px solid var(--line); }
 .turn-question, .turn-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .turn-question { width: fit-content; max-width: 91%; margin: 0 0 20px auto; border-radius: 14px 14px 3px 14px; padding: 9px 13px; background: var(--tint); }
-.turn-tool { margin-bottom: 7px; font-size: 13px; color: var(--accent); }
 .turn-answer { line-height: 1.65; }
 .turn-status, .turn-citations { margin-top: 8px; }
 .turn-sources { padding-left: 20px; font-size: 12px; color: var(--secondary); }
@@ -85,14 +84,10 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 #prompt { border: none; resize: none; padding: 2px 3px; min-height: 42px; max-height: 25vh; }
 #prompt:focus-visible { outline: none; }
 #prompt::placeholder { color: var(--secondary); }
-.composer-footer { margin-top: 5px; flex-wrap: wrap; }
-.composer-footer select { font-size: 12px; color: var(--secondary); background: var(--wash); border-color: transparent; padding: 5px; max-width: 100%; }
+.composer-footer { display: flex; justify-content: flex-end; margin-top: 5px; }
 .primary, #stop { border-color: var(--accent); background: var(--accent); color: white; padding-inline: 15px; }
 .primary:enabled:hover, #stop:hover { background: #20303f; }
 .primary:disabled { background: #e9e8ee; border-color: transparent; color: #656372; opacity: 1; }
-.language-field { justify-content: flex-start; margin-bottom: 7px; }
-.language-field label { margin: 0; }
-.language-field input { width: min(55%, 145px); }
 dialog { width: min(calc(100vw - 28px), 400px); max-height: 90dvh; padding: 18px; color: var(--ink); border-color: var(--line); border-radius: 8px; }
 dialog::backdrop { background: #27253655; }
 dialog label { margin-top: 14px; }

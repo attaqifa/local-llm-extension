@@ -102,25 +102,11 @@
 
     <form class="composer" id="composer">
       <div class="composer-box">
-        <div id="language-field" class="language-field" hidden>
-          <label for="language">Bahasa tujuan</label>
-          <input id="language" value="Indonesia" maxlength="60">
-        </div>
-        <label id="prompt-label" class="screen-reader" for="prompt">Pertanyaan</label>
-        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Tanya tentang halaman ini…" required></textarea>
+        <label class="screen-reader" for="prompt">Pesan untuk Ollama (opsional)</label>
+        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Tulis pesan atau langsung kirim…"></textarea>
         <div class="composer-footer">
-          <label class="screen-reader" for="tool">Alat</label>
-          <select id="tool">
-            <option value="ask">Tanya halaman</option>
-            <option value="summarize">Ringkas</option>
-            <option value="explain">Jelaskan</option>
-            <option value="answer">Jawab soal</option>
-            <option value="translate">Terjemahkan</option>
-          </select>
-          <div class="composer-buttons">
-            <button id="stop" class="text-button" type="button" hidden>Hentikan</button>
-            <button id="send" class="primary" type="submit" disabled>Kirim</button>
-          </div>
+          <button id="stop" class="text-button" type="button" hidden>Hentikan</button>
+          <button id="send" class="primary" type="submit" disabled>Kirim</button>
         </div>
       </div>
     </form>
@@ -163,7 +149,6 @@
     <template id="turn-template">
       <article class="turn">
         <p class="turn-question"></p>
-        <h2 class="turn-tool"></h2>
         <p class="turn-answer" hidden></p>
         <p class="turn-status status" role="status"></p>
         <details class="turn-citations"><summary>Sumber jawaban</summary><ul class="turn-sources"></ul></details>

@@ -27,7 +27,7 @@ Model bawaan `gemma4:e4b` juga bisa membaca tulisan di gambar: gambar yang terli
 
 - **Panel samping** yang terbuka dari ikon toolbar atau shortcut **Alt+Shift+G**, tanpa menutupi halaman sumber.
 - **Baca tab otomatis** — mengambil teks utama halaman, dengan fallback ke teks yang dirender.
-- **Tanya halaman** — percakapan dengan streaming jawaban, termasuk pertanyaan lanjutan.
+- **Percakapan** — kirim pertanyaan atau instruksi ke Ollama, dengan atau tanpa sumber.
 - **Pindai gambar** — memindai satu gambar relevan secara otomatis, memilih area tab dengan seret, menempel screenshot (**Ctrl+V**), atau membuka PNG/JPEG/WebP (maks. 20 MB).
 - **Kelola sumber** — tinjau dan koreksi hasil bacaan, tambah teks manual atau file TXT/Markdown.
 - **Mode Privat** — menyembunyikan kolom ketik, judul halaman, sumber, dan riwayat; draf dan jawaban hanya terlihat selama tombol ditahan.
@@ -108,7 +108,7 @@ Ulangi langkah ini hanya jika ID ekstensi berubah.
 
 1. Buka panel dari tab yang ingin dibaca. Teks halaman muncul di **Sumber**.
    Saat pindah tab, klik **Pindai tab aktif** di sidebar. Untuk tab yang belum bisa diakses, Chrome menawarkan izin tambahan lewat **Izinkan akses situs**.
-2. Di **Percakapan**, ketik pertanyaan, misalnya *Apa tiga poin utama halaman ini?*, lalu tekan **Enter** (**Shift+Enter** untuk baris baru).
+2. Di **Percakapan**, ketik pertanyaan atau instruksi, lalu klik **Kirim** atau tekan **Enter** (**Shift+Enter** untuk baris baru). Kirim tanpa mengetik untuk meringkas sumber, melanjutkan percakapan tanpa sumber, atau memulai percakapan baru.
 
 ### Membaca gambar
 

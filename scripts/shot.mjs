@@ -6,6 +6,7 @@
 //   npm run shot -- --width 360 --height 700 --scale 2 chat
 //   npm run shot -- --list
 import { chromium } from "playwright";
+import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -42,10 +43,10 @@ async function mockOllama(context) {
     const { pathname } = new URL(route.request().url());
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (pathname === "/api/tags") {
-      return route.fulfill(jsonReply({ models: [{ name: "gemma3:4b" }, { name: "llama3.2:3b" }] }));
+      return route.fulfill(jsonReply({ models: [{ name: "gemma4:e4b" }, { name: "llama3.2:3b" }] }));
     }
     if (pathname === "/api/show") {
-      return route.fulfill(jsonReply({ capabilities: ["completion", "vision"], details: { family: "gemma3" } }));
+      return route.fulfill(jsonReply({ capabilities: ["completion", "vision", "thinking"], details: { family: "gemma4" } }));
     }
     if (pathname === "/api/chat") {
       const frames = ANSWER.match(/.{1,24}/g).map((content) => ({ message: { content }, done: false }));
@@ -70,6 +71,16 @@ async function addSource(page) {
   await page.waitForFunction(() => document.querySelector("#add-dialog")?.open === false);
 }
 
+async function sendChat(page, send, answer = ".turn-answer:not([hidden])") {
+  const [request] = await Promise.all([
+    page.waitForRequest((request) => request.url() === "http://127.0.0.1:11434/api/chat" && request.method() === "POST", { timeout: 10000 }),
+    send(),
+  ]);
+  await page.waitForSelector(answer);
+  await page.waitForSelector("#stop, #private-stop", { state: "hidden" });
+  return request.postDataJSON().messages;
+}
+
 const scenarios = {
   empty: async () => {},
   sources: async (page) => { await page.click("#show-sources"); },
@@ -87,15 +98,32 @@ const scenarios = {
     await addSource(page);
     await page.click("#show-chat");
     await page.fill("#prompt", "Apa itu fotosintesis?");
-    await page.waitForFunction(() => !document.querySelector("#send")?.disabled);
-    await page.click("#send");
-    await page.waitForSelector(".turn-answer:not([hidden])");
-    await page.waitForFunction(() => document.querySelector("#stop")?.hidden !== false);
+    const messages = await sendChat(page, () => page.click("#send"));
+    assert.match(messages.at(-1).content, /^Apa itu fotosintesis\?/);
+  },
+  "blank-with-source": async (page) => {
+    await addSource(page);
+    await page.click("#show-chat");
+    const messages = await sendChat(page, () => page.click("#send"));
+    const [instruction, sources] = messages.at(-1).content.split("\n\nData sumber (JSON): ");
+    assert.match(instruction, /^Ringkas/);
+    assert.equal(JSON.parse(sources)[0].text, SAMPLE);
+    assert.equal(await page.locator("#tool, #language").count(), 0);
+  },
+  "blank-without-source": async (page) => {
+    await page.locator("#send:enabled").waitFor();
+    const first = await sendChat(page, () => page.locator("#prompt").press("Enter"));
+    assert.match(first.at(-1).content, /^Sapa pengguna/);
+    const next = await sendChat(page, () => page.click("#send"));
+    assert.equal(next.at(-2).content, ANSWER);
+    assert.match(next.at(-1).content, /^Lanjutkan percakapan/);
   },
   private: async (page) => {
     await page.click("#open-settings");
-    await page.check("#private-mode");
-    await page.click("#show-chat");
+    await page.click("#private-mode");
+    await page.click("#private-write");
+    const messages = await sendChat(page, () => page.locator("#private-input").press("Enter"), "#private-show-answer");
+    assert.match(messages.at(-1).content, /^Sapa pengguna/);
   },
 };
 

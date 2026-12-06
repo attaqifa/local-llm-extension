@@ -81,7 +81,7 @@ export function createPrivateChat(submit, stop) {
       write.focus();
     } else if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      if (!event.repeat && input.value.trim()) void submit();
+      if (!event.repeat) void submit();
     }
   });
   stopButton.addEventListener("click", stop);
