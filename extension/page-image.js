@@ -66,7 +66,7 @@ async function snapshot(tab, signal) {
   return frame?.documentId === tab.documentId ? frame.result : null;
 }
 
-export async function cropViewport(dataUrl, layout, bounds) {
+async function cropViewport(dataUrl, layout, bounds) {
   const image = new Image();
   image.src = dataUrl;
   await image.decode();

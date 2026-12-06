@@ -6,6 +6,7 @@
 //   npm run shot -- --width 360 --height 700 --scale 2 chat
 //   npm run shot -- --list
 import { chromium } from "playwright";
+import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -18,6 +19,7 @@ const outDir = path.join(root, ".shots");
 const SAMPLE = "Fotosintesis adalah proses ketika tumbuhan mengubah cahaya matahari, air, dan karbon dioksida " +
   "menjadi glukosa dan oksigen. Proses ini berlangsung di kloroplas dan menjadi dasar rantai makanan di bumi.";
 const ANSWER = "Fotosintesis mengubah cahaya matahari, air, dan karbon dioksida menjadi glukosa dan oksigen di kloroplas.";
+const SCAN_FIXTURE = "http://127.0.0.1:11434/scan-fixture";
 
 // ---- CLI args -------------------------------------------------------------
 const args = process.argv.slice(2);
@@ -42,10 +44,10 @@ async function mockOllama(context) {
     const { pathname } = new URL(route.request().url());
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (pathname === "/api/tags") {
-      return route.fulfill(jsonReply({ models: [{ name: "gemma3:4b" }, { name: "llama3.2:3b" }] }));
+      return route.fulfill(jsonReply({ models: [{ name: "gemma4:e4b" }, { name: "llama3.2:3b" }] }));
     }
     if (pathname === "/api/show") {
-      return route.fulfill(jsonReply({ capabilities: ["completion", "vision"], details: { family: "gemma3" } }));
+      return route.fulfill(jsonReply({ capabilities: ["completion", "vision", "thinking"], details: { family: "gemma4" } }));
     }
     if (pathname === "/api/chat") {
       const frames = ANSWER.match(/.{1,24}/g).map((content) => ({ message: { content }, done: false }));
@@ -70,9 +72,55 @@ async function addSource(page) {
   await page.waitForFunction(() => document.querySelector("#add-dialog")?.open === false);
 }
 
+async function sendChat(page, send, answer = ".turn-answer:not([hidden])") {
+  const [request] = await Promise.all([
+    page.waitForRequest((request) => request.url() === "http://127.0.0.1:11434/api/chat" && request.method() === "POST", { timeout: 10000 }),
+    send(),
+  ]);
+  await page.waitForSelector(answer);
+  await page.waitForSelector("#stop, #private-stop", { state: "hidden" });
+  return request.postDataJSON().messages;
+}
+
 const scenarios = {
   empty: async () => {},
   sources: async (page) => { await page.click("#show-sources"); },
+  "auto-scan": async (page) => {
+    const context = page.context();
+    await context.route(SCAN_FIXTURE, (route) => route.fulfill({
+      contentType: "text/html",
+      body: '<title>Uji pemindaian</title><p id="fallback">Teks cadangan.</p><main><p id="selected">Kota Bogor berada di Jawa Barat.</p><p>Isi utama lainnya.</p></main>',
+    }));
+    const tab = await context.newPage();
+    try {
+      await tab.goto(SCAN_FIXTURE);
+      await tab.bringToFront();
+      const selectText = () => tab.locator("#selected").evaluate((paragraph) => {
+        window.getSelection().setBaseAndExtent(paragraph.firstChild, 5, paragraph.firstChild, 10);
+      });
+      await selectText();
+      await page.locator("#scan-active-tab").click();
+      await page.locator("#show-sources").click();
+      const editor = page.locator(".source-editor");
+      const assertSource = async (label, content) => {
+        await page.locator(".source-label").filter({ hasText: label }).waitFor();
+        assert.equal(await editor.inputValue(), content);
+      };
+      await assertSource("Teks yang dipilih", "Bogor");
+
+      await tab.evaluate(() => window.getSelection().removeAllRanges());
+      await page.locator("#rescan").click();
+      await assertSource("Teks halaman", "Kota Bogor berada di Jawa Barat.\nIsi utama lainnya.");
+
+      await tab.locator("main").evaluate((main) => main.remove());
+      await page.locator("#rescan").click();
+      await page.waitForFunction(() => document.querySelector(".source-editor")?.value === "Teks cadangan.");
+      assert.equal(await page.locator("#mode, [data-pick-area]").count(), 0);
+    } finally {
+      // Keep the source tab open until the panel screenshot has been captured.
+      await context.unroute(SCAN_FIXTURE);
+    }
+  },
   "add-dialog": async (page) => {
     await page.click("#show-sources");
     await page.click("#add-source");
@@ -87,15 +135,134 @@ const scenarios = {
     await addSource(page);
     await page.click("#show-chat");
     await page.fill("#prompt", "Apa itu fotosintesis?");
-    await page.waitForFunction(() => !document.querySelector("#send")?.disabled);
-    await page.click("#send");
-    await page.waitForSelector(".turn-answer:not([hidden])");
-    await page.waitForFunction(() => document.querySelector("#stop")?.hidden !== false);
+    const messages = await sendChat(page, () => page.click("#send"));
+    assert.match(messages.at(-1).content, /^Apa itu fotosintesis\?/);
+  },
+  "blank-with-source": async (page) => {
+    await addSource(page);
+    await page.click("#show-chat");
+    const messages = await sendChat(page, () => page.click("#send"));
+    const [instruction, sources] = messages.at(-1).content.split("\n\nData sumber (JSON): ");
+    assert.match(instruction, /^Ringkas/);
+    assert.equal(JSON.parse(sources)[0].text, SAMPLE);
+    assert.equal(await page.locator("#tool, #language").count(), 0);
+  },
+  "blank-without-source": async (page) => {
+    await page.locator("#send:enabled").waitFor();
+    const first = await sendChat(page, () => page.locator("#prompt").press("Enter"));
+    assert.match(first.at(-1).content, /^Sapa pengguna/);
+    const next = await sendChat(page, () => page.click("#send"));
+    assert.equal(next.at(-2).content, ANSWER);
+    assert.match(next.at(-1).content, /^Lanjutkan percakapan/);
   },
   private: async (page) => {
+    const toggle = page.locator("#private-mode");
+    const displaySettings = page.locator("#display-settings");
+    const input = page.locator("#private-input");
+    const answer = page.locator("#private-show-answer");
+    const preview = page.locator("#private-preview");
+    const question = "Apa itu fotosintesis?";
+    const composerEdges = (selector) => page.locator(selector).evaluate((element) => {
+      const { left, right, bottom } = element.getBoundingClientRect();
+      return { left, right, bottom };
+    });
+    const normalEdges = await composerEdges("#composer .composer-box");
+    const navPosition = await page.locator(".view-switch").boundingBox();
+    const setPrivacy = async (enabled) => {
+      await page.click("#open-settings");
+      assert.equal(await toggle.isVisible(), false);
+      await displaySettings.locator("summary").click();
+      await toggle.setChecked(enabled);
+      assert.equal(await toggle.isVisible(), false);
+      await page.click("#show-chat");
+    };
+
+    await addSource(page);
+    await setPrivacy(true);
+    assert.equal(await toggle.isChecked(), true);
+    assert.deepEqual(await page.locator(".view-switch").boundingBox(), navPosition);
+    assert.deepEqual(await composerEdges("#private-composer .composer-box"), normalEdges);
+    assert.equal(await page.locator("#show-sources").isVisible(), true);
+    assert.equal(await page.locator("#source-count").isVisible(), false);
+    await page.click("#show-sources");
+    assert.equal(await page.locator("#source-list").isVisible(), false);
+    assert.equal(await page.locator("#private-sources-empty").isVisible(), true);
+    assert.equal(await input.isVisible(), false);
     await page.click("#open-settings");
-    await page.check("#private-mode");
+    assert.equal(await input.isVisible(), false);
     await page.click("#show-chat");
+    assert.equal(await input.isVisible(), true);
+    assert.equal(await input.getAttribute("placeholder"), await page.locator("#prompt").getAttribute("placeholder"));
+    assert.doesNotMatch(await page.locator("#conversation").innerText(), /privat|disamarkan|30 detik/i);
+
+    await input.click();
+    await input.fill(question);
+    assert.equal(await input.inputValue(), question);
+    await page.locator("#private-send").focus();
+    assert.equal(await input.inputValue(), "");
+    await input.click();
+    assert.equal(await input.inputValue(), question);
+    await input.press("Escape");
+    assert.equal(await input.inputValue(), "");
+    await page.keyboard.insertText("!");
+    assert.equal(await input.inputValue(), question + "!");
+
+    await setPrivacy(false);
+    assert.equal(await toggle.isChecked(), false);
+    assert.equal(await page.locator("#prompt").inputValue(), "");
+    await page.keyboard.press("Alt+Shift+P");
+    await input.waitFor();
+    assert.equal(await toggle.isChecked(), true);
+    await page.keyboard.press("Alt+Shift+P");
+    assert.equal(await toggle.isChecked(), true);
+    assert.equal(await input.inputValue(), "");
+    await input.click();
+    await input.fill(question);
+
+    const chatUrl = "http://127.0.0.1:11434/api/chat";
+    const emptyAnswer = (route) => route.request().method() === "POST" ? route.fulfill({
+      status: 200,
+      contentType: "application/x-ndjson",
+      headers: cors,
+      body: JSON.stringify({ message: { content: "" }, done: true }) + "\n",
+    }) : route.fallback();
+    await page.route(chatUrl, emptyAnswer);
+    await page.click("#private-send");
+    await page.locator("#private-status").getByText("Model tidak mengirim teks jawaban.").waitFor();
+    await page.unroute(chatUrl, emptyAnswer);
+    assert.equal(await input.inputValue(), "");
+    await input.click();
+    assert.equal(await input.inputValue(), question);
+
+    const messages = await sendChat(page, () => page.click("#private-send"), "#private-show-answer");
+    const [instruction, selectedSources] = messages.at(-1).content.split("\n\nData sumber (JSON): ");
+    assert.equal(instruction, question);
+    assert.equal(JSON.parse(selectedSources)[0].text, SAMPLE);
+    assert.equal(await preview.textContent(), "");
+    assert.equal(await page.locator("#turns .turn").count(), 0);
+
+    await page.clock.install();
+    await answer.press("Enter");
+    assert.equal(await preview.innerText(), ANSWER);
+    assert.deepEqual(await composerEdges("#private-composer .composer-box"), normalEdges);
+    await answer.click();
+    assert.equal(await preview.textContent(), "");
+    await answer.click();
+    await page.keyboard.press("Escape");
+    assert.equal(await preview.textContent(), "");
+    await answer.click();
+    await page.clock.fastForward(30_000);
+    assert.equal(await preview.textContent(), "");
+    await answer.click();
+    const otherTab = await page.context().newPage();
+    await otherTab.bringToFront();
+    await preview.waitFor({ state: "hidden" });
+    assert.equal(await preview.textContent(), "");
+    await otherTab.goto(page.url());
+    await otherTab.locator("#private-input").waitFor();
+    assert.equal(await otherTab.locator("#private-mode").isChecked(), true);
+    await otherTab.close();
+    await page.bringToFront();
   },
 };
 

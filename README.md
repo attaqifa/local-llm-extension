@@ -8,7 +8,7 @@
 
 Ekstensi Chrome dan Edge yang membuka panel samping untuk **meringkas, menjelaskan, menerjemahkan, dan menjawab pertanyaan tentang halaman web** memakai model bahasa yang berjalan **lokal** lewat [Ollama](https://ollama.com). Teks halaman dan gambar tidak dikirim ke server pihak ketiga; semua permintaan hanya menuju `http://127.0.0.1:11434`.
 
-Model bawaan `gemma4:e4b` juga bisa membaca tulisan di gambar: gambar yang terlihat di halaman, area tab yang dipilih, screenshot yang ditempel, atau file gambar lokal.
+Model bawaan `gemma4:e4b` juga bisa membaca tulisan pada gambar di halaman, screenshot yang ditempel, dan file gambar lokal.
 
 ## Daftar isi
 
@@ -26,11 +26,11 @@ Model bawaan `gemma4:e4b` juga bisa membaca tulisan di gambar: gambar yang terli
 ## Fitur
 
 - **Panel samping** yang terbuka dari ikon toolbar atau shortcut **Alt+Shift+G**, tanpa menutupi halaman sumber.
-- **Baca tab otomatis** — mengambil teks utama halaman, dengan fallback ke teks yang dirender.
-- **Tanya halaman** — percakapan dengan streaming jawaban, termasuk pertanyaan lanjutan.
-- **Pindai gambar** — memindai satu gambar relevan secara otomatis, memilih area tab dengan seret, menempel screenshot (**Ctrl+V**), atau membuka PNG/JPEG/WebP (maks. 20 MB).
+- **Baca tab otomatis** — mendahulukan teks yang diblok, lalu mengambil isi utama atau teks halaman yang dirender.
+- **Percakapan** — kirim pertanyaan atau instruksi ke Ollama, dengan atau tanpa sumber.
+- **Pindai gambar** — memindai satu gambar relevan secara otomatis, membaca screenshot yang ditempel (**Ctrl+V**), atau membuka PNG/JPEG/WebP (maks. 20 MB).
 - **Kelola sumber** — tinjau dan koreksi hasil bacaan, tambah teks manual atau file TXT/Markdown.
-- **Mode Privat** — menyembunyikan kolom ketik, judul halaman, sumber, dan riwayat; draf dan jawaban hanya terlihat selama tombol ditahan.
+- **Mode Privat** — menyembunyikan judul halaman, sumber, dan riwayat. Draf tersamarkan saat tidak sedang diedit, dan jawaban tampil hanya saat diminta.
 - **Bekerja offline** setelah Ollama dan model terpasang.
 - **Tanpa build step** — HTML, CSS, dan modul JavaScript murni.
 
@@ -106,22 +106,26 @@ Ulangi langkah ini hanya jika ID ekstensi berubah.
 
 ### Bertanya tentang halaman
 
-1. Buka panel dari tab yang ingin dibaca. Teks halaman muncul di **Sumber**.
-2. Di **Percakapan**, ketik pertanyaan, misalnya *Apa tiga poin utama halaman ini?*, lalu tekan **Enter** (**Shift+Enter** untuk baris baru).
+1. Buka panel dari tab yang ingin dibaca. Jika kamu memblok teks, panel mengambil bagian itu. Jika tidak, panel mengambil isi utama halaman atau teks yang dirender. Untuk memperbarui hasil setelah mengubah seleksi, klik **Sumber → Pindai ulang**.
+   Saat pindah tab, klik **Pindai tab aktif** di sidebar. Untuk tab yang belum bisa diakses, Chrome menawarkan izin tambahan lewat **Izinkan akses situs**.
+2. Di **Percakapan**, ketik pertanyaan atau instruksi, lalu klik **Kirim** atau tekan **Enter** (**Shift+Enter** untuk baris baru). Kirim tanpa mengetik untuk meringkas sumber, melanjutkan percakapan tanpa sumber, atau memulai percakapan baru.
 
 ### Membaca gambar
 
 | Cara | Langkah |
 | --- | --- |
-| Gambar di halaman | Otomatis saat panel dibuka jika ada gambar yang terlihat utuh dan relevan. Gunakan **Sumber → Opsi pemindaian → Pindai ulang** untuk mengulang. |
-| Area tab | **Sumber → Opsi pemindaian → Pilih area**, seret di halaman lalu lepaskan. **Esc** untuk batal. |
+| Gambar di halaman | Dipindai otomatis jika tidak ada teks yang diblok dan ada gambar relevan yang terlihat utuh. Gunakan **Sumber → Pindai ulang** untuk mencoba lagi. |
 | Screenshot / file | **Sumber → Tambah sumber**, tempel dengan **Ctrl+V** atau pilih file PNG/JPEG/WebP, lalu **Baca gambar**. |
 
 Klik judul sumber gambar untuk memeriksa atau mengoreksi hasilnya. Pertanyaan berikutnya memakai teks yang sudah dikoreksi.
 
 ### Mode Privat
 
-Aktifkan **Pengaturan → Mode Privat**, lalu klik **Tulis**. Tekan **Enter** untuk mengirim atau **Esc** untuk membuang draf. Tahan **Lihat draf** / **Lihat jawaban** (atau tahan **Spasi**/**Enter** saat tombol difokuskan) untuk melihat teks; lepaskan, pindah tab, atau pindah jendela untuk menyembunyikannya. Pilihan ini tersimpan.
+Aktifkan **Samarkan percakapan** di **Pengaturan → Tampilan**, atau tekan **Alt+Shift+P** saat panel fokus. Tulis dan kirim pesan seperti biasa. Draf menghilang saat kolom pesan kehilangan fokus dan tampil lagi saat kamu kembali mengeditnya.
+
+Klik **Lihat jawaban** untuk membacanya. Tutup lagi dengan **Tutup jawaban** atau **Esc**. Pratinjau juga tertutup setelah 30 detik, saat berganti tampilan panel, atau saat berpindah tab atau jendela.
+
+Ollama tetap memproses pesan dan sumber yang dipilih secara lokal. Matikan **Samarkan percakapan** di Pengaturan untuk mengakhiri percakapan privat. Pilihan tersimpan untuk panel berikutnya.
 
 ### Offline
 
@@ -130,8 +134,8 @@ Setelah Ollama dan model terpasang, ekstensi hanya memanggil API lokal. Buka hal
 ## Privasi
 
 - Satu-satunya host yang bisa dihubungi ekstensi adalah `http://127.0.0.1:11434` — dibatasi oleh `host_permissions` dan Content Security Policy di [`manifest.json`](extension/manifest.json).
-- Akses tab memakai izin `activeTab`, sehingga ekstensi hanya membaca tab tempat kamu membuka panel.
-- Izin yang diminta: `activeTab`, `scripting`, `sidePanel`, `storage`.
+- Ikon dan pintasan memakai izin sementara `activeTab`. Tombol sidebar dapat meminta izin opsional membaca semua situs. Izin ini memungkinkan pemindaian teks dan gambar dari sidebar. Pemindaian tab baru dimulai setelah kamu memilihnya.
+- Izin yang diminta: `activeTab`, `scripting`, `sidePanel`, `storage`, serta `<all_urls>` jika disetujui dari sidebar.
 
 ## Pemecahan masalah
 
@@ -187,7 +191,6 @@ Gunakan `--scheme dark` untuk tema gelap dan `--headed` untuk melihat browser.
 │   ├── ollama.js           # Klien API Ollama lokal
 │   ├── extract-text.js     # Ekstraksi teks halaman
 │   ├── page-image.js       # Pemilihan gambar relevan di halaman
-│   ├── tab-area.js         # Pilih area tab dan crop
 │   ├── image-data.js       # Utilitas data gambar
 │   ├── source-list.js      # Daftar dan editor sumber
 │   ├── session.js          # Konteks sesi panel

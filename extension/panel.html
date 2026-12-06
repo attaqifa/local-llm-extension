@@ -13,6 +13,10 @@
       <button id="show-sources" type="button" aria-controls="sources-panel">Sumber <span id="source-count">0</span></button>
       <button id="open-settings" type="button" aria-controls="settings-panel" data-open-settings>Pengaturan</button>
     </nav>
+    <div id="scan-recommendation" hidden>
+      <button id="scan-active-tab" type="button" aria-describedby="scan-access-status">Pindai tab aktif</button>
+      <p id="scan-access-status" class="status" role="status"></p>
+    </div>
     <main class="workspace" id="workspace">
       <div id="context">
         <header class="page-heading" id="page-context" hidden>
@@ -23,42 +27,24 @@
           Buka Baca Halaman dari tab yang ingin dibaca.
         </p>
         <p id="image-status" class="status" role="status" hidden></p>
-        <button id="cancel-area" class="text-button" type="button" hidden>Batalkan pilihan area</button>
         <div id="connection-problem" class="connection-problem" hidden>
           <p id="connection-message" role="status"></p>
           <button class="text-button" data-open-settings type="button">Periksa</button>
         </div>
       </div>
       <section id="sources-panel" data-workspace-view="sources" aria-label="Sumber" hidden>
-        <button id="add-source" data-add-source type="button">Tambah sumber</button>
-        <details class="scan-options">
-          <summary>Opsi pemindaian</summary>
-          <div class="source-tools">
-            <label for="mode">Ambil teks dari</label>
-            <select id="mode" disabled>
-              <option value="main">Teks utama</option>
-              <option value="selection">Teks yang dipilih</option>
-              <option value="viewport">Teks di layar</option>
-              <option value="page">Seluruh halaman</option>
-            </select>
-            <div class="source-actions">
-              <button id="rescan" data-rescan type="button" disabled>Pindai ulang</button>
-              <button data-pick-area type="button" disabled>Pilih area</button>
-            </div>
-          </div>
-        </details>
+        <div class="source-actions">
+          <button id="add-source" data-add-source type="button">Tambah sumber</button>
+          <button id="rescan" type="button" hidden>Pindai ulang</button>
+        </div>
         <p id="no-sources" class="meta">Belum ada sumber.</p>
         <p id="source-status" class="status" role="status" hidden></p>
         <p id="source-limit" class="status" hidden>Batas gabungan 6.000 karakter mengikuti urutan sumber.</p>
         <div id="source-list"></div>
+        <p id="private-sources-empty" class="meta">Tidak ada sumber untuk ditampilkan.</p>
       </section>
 
       <section id="settings-panel" data-workspace-view="settings" aria-label="Pengaturan" hidden>
-        <div class="setting-row">
-          <label for="private-mode">Mode Privat</label>
-          <input id="private-mode" type="checkbox" autocomplete="off">
-        </div>
-        <p id="privacy-status" class="status" role="status" hidden></p>
         <div class="setting-row">
           <label for="model">Model lokal</label>
           <select id="model" disabled>
@@ -77,46 +63,48 @@
           <button id="check-models" class="text-button" type="button">Cek ulang</button>
         </div>
         <p id="ollama-origin" class="status" hidden>Tambahkan <code></code> ke OLLAMA_ORIGINS.</p>
+        <details id="display-settings">
+          <summary>Tampilan</summary>
+          <div class="setting-row">
+            <label for="private-mode">Samarkan percakapan</label>
+            <input id="private-mode" type="checkbox" aria-describedby="privacy-help">
+          </div>
+          <p id="privacy-help" class="meta">Judul halaman, sumber, dan riwayat disembunyikan. Sumber terpilih tetap dipakai oleh Ollama lokal. Tekan <kbd>Alt+Shift+P</kbd> saat panel fokus untuk mengaktifkan penyamaran.</p>
+        </details>
+        <p id="privacy-status" class="status" role="status" hidden></p>
       </section>
 
       <section class="conversation" id="conversation" data-workspace-view="conversation" aria-label="Percakapan">
         <button id="add-missing-source" data-add-source type="button">Tambah sumber</button>
         <div id="turns"></div>
         <div id="private-panel">
-          <div class="private-actions">
-            <button id="private-write" type="button" title="Enter untuk mengirim, Esc untuk membuang draf">Tulis</button>
-            <textarea id="private-input" class="screen-reader" tabindex="-1" aria-label="Pertanyaan privat. Enter untuk mengirim, Esc untuk membuang draf." maxlength="2000" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-            <button id="private-show-draft" type="button" title="Tahan untuk melihat draf" hidden>Lihat draf</button>
-            <button id="private-show-answer" type="button" title="Tahan untuk melihat jawaban" hidden>Lihat jawaban</button>
-            <button id="private-stop" type="button" hidden>Hentikan</button>
+          <p id="private-status" class="turn-status status" role="status"></p>
+          <div id="private-answer" class="turn" hidden>
+            <button id="private-show-answer" class="text-button" type="button" aria-expanded="false" aria-controls="private-preview">Lihat jawaban</button>
+            <p id="private-preview" class="turn-answer" hidden></p>
           </div>
-          <p id="private-status" class="status" role="status"></p>
-          <p id="private-preview" hidden></p>
         </div>
       </section>
     </main>
 
     <form class="composer" id="composer">
       <div class="composer-box">
-        <div id="language-field" class="language-field" hidden>
-          <label for="language">Bahasa tujuan</label>
-          <input id="language" value="Indonesia" maxlength="60">
-        </div>
-        <label id="prompt-label" class="screen-reader" for="prompt">Pertanyaan</label>
-        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Tanya tentang halaman ini…" required></textarea>
+        <label class="screen-reader" for="prompt">Pesan untuk Ollama (opsional)</label>
+        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Tulis pesan atau langsung kirim…"></textarea>
         <div class="composer-footer">
-          <label class="screen-reader" for="tool">Alat</label>
-          <select id="tool">
-            <option value="ask">Tanya halaman</option>
-            <option value="summarize">Ringkas</option>
-            <option value="explain">Jelaskan</option>
-            <option value="answer">Jawab soal</option>
-            <option value="translate">Terjemahkan</option>
-          </select>
-          <div class="composer-buttons">
-            <button id="stop" class="text-button" type="button" hidden>Hentikan</button>
-            <button id="send" class="primary" type="submit" disabled>Kirim</button>
-          </div>
+          <button id="stop" class="text-button" type="button" hidden>Hentikan</button>
+          <button id="send" class="primary" type="submit" disabled>Kirim</button>
+        </div>
+      </div>
+    </form>
+
+    <form class="composer" id="private-composer">
+      <div class="composer-box">
+        <label class="screen-reader" for="private-input">Pesan untuk Ollama (opsional)</label>
+        <textarea id="private-input" rows="2" maxlength="2000" placeholder="Tulis pesan atau langsung kirim…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="composer-footer">
+          <button id="private-stop" class="text-button" type="button" hidden>Hentikan</button>
+          <button id="private-send" class="primary" type="submit" disabled>Kirim</button>
         </div>
       </div>
     </form>
@@ -159,7 +147,6 @@
     <template id="turn-template">
       <article class="turn">
         <p class="turn-question"></p>
-        <h2 class="turn-tool"></h2>
         <p class="turn-answer" hidden></p>
         <p class="turn-status status" role="status"></p>
         <details class="turn-citations"><summary>Sumber jawaban</summary><ul class="turn-sources"></ul></details>

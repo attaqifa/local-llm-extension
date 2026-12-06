@@ -1,119 +1,117 @@
+const ANSWER_PREVIEW_MS = 30000;
+
 export function createPrivateChat(submit, stop) {
+  const form = document.querySelector("#private-composer");
   const input = document.querySelector("#private-input");
-  const write = document.querySelector("#private-write");
-  const draftButton = document.querySelector("#private-show-draft");
-  const answerButton = document.querySelector("#private-show-answer");
+  const sendButton = document.querySelector("#private-send");
   const stopButton = document.querySelector("#private-stop");
+  const answerSection = document.querySelector("#private-answer");
+  const answerButton = document.querySelector("#private-show-answer");
   const preview = document.querySelector("#private-preview");
   const status = document.querySelector("#private-status");
+  let hiddenDraft = "";
   let answer = "";
   let notice = "";
-  let hold = null;
+  let previewTimer;
 
-  function conceal() {
-    const previous = hold;
-    hold = null;
+  function hideAnswer() {
+    clearTimeout(previewTimer);
     preview.hidden = true;
     preview.textContent = "";
-    if (previous?.pointerId != null && previous.button.hasPointerCapture(previous.pointerId)) {
-      previous.button.releasePointerCapture(previous.pointerId);
+    answerButton.setAttribute("aria-expanded", "false");
+    answerButton.textContent = "Lihat jawaban";
+  }
+
+  function hideDraft() {
+    if (hiddenDraft !== null) return;
+    hiddenDraft = input.value;
+    input.value = "";
+  }
+
+  function conceal() {
+    hideDraft();
+    hideAnswer();
+  }
+
+  answerButton.addEventListener("click", () => {
+    if (!preview.hidden) {
+      hideAnswer();
+      return;
+    }
+    if (!answer || document.hidden || !document.hasFocus()) return;
+    preview.textContent = answer;
+    preview.hidden = false;
+    answerButton.setAttribute("aria-expanded", "true");
+    answerButton.textContent = "Tutup jawaban";
+    previewTimer = setTimeout(hideAnswer, ANSWER_PREVIEW_MS);
+  });
+
+  function showDraft() {
+    if (document.activeElement === input && document.hasFocus() && !document.hidden) {
+      hideAnswer();
+      if (hiddenDraft !== null) {
+        input.value = hiddenDraft;
+        hiddenDraft = null;
+      }
     }
   }
 
-  function reveal(button, pointerId, key) {
-    if (hold || document.hidden || !document.hasFocus() || !button.checkVisibility()) return;
-    const content = button === draftButton ? input.value : answer;
-    if (!content) return;
-    hold = { button, pointerId, key };
-    preview.textContent = content;
-    preview.hidden = false;
-    if (pointerId != null) button.setPointerCapture(pointerId);
-  }
+  input.addEventListener("focus", (event) => {
+    if (event.relatedTarget) showDraft();
+  });
+  input.addEventListener("click", showDraft);
+  input.addEventListener("beforeinput", showDraft);
+  input.addEventListener("compositionstart", showDraft);
+  input.addEventListener("blur", hideDraft);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !sendButton.disabled) form.requestSubmit(sendButton);
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submit();
+  });
+  stopButton.addEventListener("click", stop);
 
-  for (const button of [draftButton, answerButton]) {
-    button.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary || event.button !== 0) return;
-      button.focus();
-      reveal(button, event.pointerId, null);
-    });
-    button.addEventListener("keydown", (event) => {
-      if (event.key !== " " && event.key !== "Enter") return;
-      event.preventDefault();
-      if (!event.repeat) reveal(button, null, event.key);
-    });
-    button.addEventListener("blur", conceal);
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); conceal(); });
-    button.addEventListener("lostpointercapture", (event) => {
-      if (hold?.pointerId === event.pointerId) conceal();
-    });
-  }
-
-  function release() {
-    const resumeDraft = hold?.button === draftButton;
-    conceal();
-    if (resumeDraft && document.hasFocus() && !document.hidden) input.focus();
-  }
-
-  window.addEventListener("pointerup", (event) => {
-    if (hold?.pointerId === event.pointerId) release();
-  }, true);
-  window.addEventListener("keyup", (event) => {
-    if (hold?.key === event.key) release();
-  }, true);
-  window.addEventListener("pointercancel", conceal);
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && hold) conceal();
+    if (event.key === "Escape" && !event.isComposing) conceal();
   });
   window.addEventListener("blur", conceal);
   window.addEventListener("pagehide", conceal);
   document.addEventListener("visibilitychange", conceal);
 
-  write.addEventListener("click", () => {
-    draftButton.hidden = false;
-    input.focus();
-  });
-  input.addEventListener("keydown", (event) => {
-    if (event.isComposing || event.keyCode === 229) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      input.value = "";
-      draftButton.hidden = true;
-      write.focus();
-    } else if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      if (!event.repeat && input.value.trim()) void submit();
-    }
-  });
-  stopButton.addEventListener("click", stop);
-
   function reset(latest = "") {
     conceal();
-    input.value = "";
+    hiddenDraft = "";
     answer = latest;
     notice = "";
-    draftButton.hidden = true;
   }
 
   function update(busy, checking, ready) {
     const restoreFocus = !busy && document.activeElement === stopButton;
-    write.disabled = busy;
+    input.disabled = busy;
+    sendButton.disabled = busy || checking || !ready;
+    sendButton.hidden = busy;
     stopButton.hidden = !busy;
-    answerButton.hidden = busy || !answer;
-    if (busy) status.textContent = "Memproses…";
+    answerSection.hidden = busy || !answer;
+    if (busy) status.textContent = "Menyiapkan jawaban…";
     else if (checking) status.textContent = "Memeriksa Ollama…";
+    else if (notice) status.textContent = notice;
     else if (!ready) status.textContent = "Periksa Ollama di Pengaturan.";
-    else status.textContent = notice;
-    if (restoreFocus) (answer ? answerButton : write).focus();
+    else status.textContent = "";
+    if (restoreFocus) (answer ? answerButton : sendButton).focus();
   }
 
   return {
-    input, reset, update, conceal,
+    reset, update, conceal,
+    get draft() { return hiddenDraft ?? input.value; },
     get enabled() { return document.body.hasAttribute("data-private"); },
-    finish(text, message) {
+    finish(text, message, restoredDraft) {
       conceal();
+      if (restoredDraft && !hiddenDraft) hiddenDraft = restoredDraft;
       answer = text;
       notice = message;
-      draftButton.hidden = !input.value;
     },
   };
 }

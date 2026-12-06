@@ -1,20 +1,10 @@
 // executeScript serializes this function, so it cannot use imports or outer variables.
-export function extractText(mode, limit) {
+export function extractText(limit) {
   const body = document.body;
   if (!body) return { text: "", truncated: false };
 
   const selection = window.getSelection();
-  let range = null;
-  if (mode === "selection") {
-    if (!selection?.rangeCount || selection.isCollapsed) return { text: "", truncated: false };
-    range = selection.getRangeAt(0);
-  }
-  const viewport = mode === "viewport" ? {
-    left: 0,
-    top: 0,
-    right: document.documentElement.clientWidth,
-    bottom: document.documentElement.clientHeight,
-  } : null;
+  const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
 
   const excluded = [
     "nav", "footer", "[role=navigation]", "[role=contentinfo]",
@@ -27,29 +17,7 @@ export function extractText(mode, limit) {
       style.display === "none" || style.opacity === "0" || style.contentVisibility === "hidden";
   }
 
-  function overlaps(rect, clip) {
-    return rect.width > 0 && rect.height > 0 && (!clip ||
-      (rect.right > clip.left && rect.left < clip.right &&
-        rect.bottom > clip.top && rect.top < clip.bottom));
-  }
-
-  function clipToContainer(clip, element, style) {
-    if (!clip || element === body || style.display === "contents") return clip;
-    const clipX = style.overflowX !== "visible";
-    const clipY = style.overflowY !== "visible";
-    if (!clipX && !clipY) return clip;
-    const bounds = element.getBoundingClientRect();
-    const left = bounds.left + element.clientLeft;
-    const top = bounds.top + element.clientTop;
-    return {
-      left: clipX ? Math.max(clip.left, left) : clip.left,
-      top: clipY ? Math.max(clip.top, top) : clip.top,
-      right: clipX ? Math.min(clip.right, left + element.clientWidth) : clip.right,
-      bottom: clipY ? Math.min(clip.bottom, top + element.clientHeight) : clip.bottom,
-    };
-  }
-
-  function renderedText(node, clip) {
+  function renderedText(node, range) {
     let start = 0;
     let end = node.length;
     if (range?.startContainer === node) start = range.startOffset;
@@ -59,27 +27,8 @@ export function extractText(mode, limit) {
     const fragment = document.createRange();
     fragment.setStart(node, start);
     fragment.setEnd(node, end);
-    const rects = Array.from(fragment.getClientRects());
-    if (!rects.some((rect) => overlaps(rect, clip))) return "";
-
-    const value = node.data.slice(start, end);
-    if (!clip || rects.every((rect) =>
-      rect.left >= clip.left && rect.right <= clip.right &&
-      rect.top >= clip.top && rect.bottom <= clip.bottom)) return value;
-
-    // A text node can wrap across several lines, only some of which are in view.
-    let visible = "";
-    let previousEnd = 0;
-    for (const part of value.matchAll(/\S+\s*|\s+/g)) {
-      const partEnd = part.index + part[0].length;
-      fragment.setStart(node, start + part.index);
-      fragment.setEnd(node, start + partEnd);
-      if (!Array.from(fragment.getClientRects()).some((rect) => overlaps(rect, clip))) continue;
-      if (visible && part.index > previousEnd) visible += " ";
-      visible += part[0];
-      previousEnd = partEnd;
-    }
-    return visible;
+    const visible = Array.from(fragment.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0);
+    return visible ? node.data.slice(start, end) : "";
   }
 
   function listMarker(element, type) {
@@ -104,7 +53,7 @@ export function extractText(mode, limit) {
     return number + ". ";
   }
 
-  function read(root) {
+  function read(root, range = null) {
     for (let parent = root.parentElement; parent; parent = parent.parentElement) {
       if (skip(parent, getComputedStyle(parent))) return { text: "", truncated: false };
     }
@@ -116,11 +65,11 @@ export function extractText(mode, limit) {
       if (text && spacing[next] > spacing[separator]) separator = next;
     }
 
-    function visit(node, clip, style, marker = null, inCell = false) {
+    function visit(node, style, marker = null, inCell = false) {
       if (text.length > limit || (range && !range.intersectsNode(node))) return;
 
       if (node.nodeType === Node.TEXT_NODE && style?.visibility === "visible") {
-        const raw = renderedText(node, clip);
+        const raw = renderedText(node, range);
         const value = raw.replace(/\s+/g, " ");
         if (value.startsWith(" ")) separate(" ");
         const trimmed = value.trim();
@@ -136,8 +85,6 @@ export function extractText(mode, limit) {
 
       const elementStyle = getComputedStyle(node);
       if (skip(node, elementStyle)) return;
-      const childClip = clipToContainer(clip, node, elementStyle);
-      if (childClip && (childClip.left >= childClip.right || childClip.top >= childClip.bottom)) return;
 
       const cell = node.matches("td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]");
       const block = node.tagName === "BR" || /^(block|flow-root|flex|grid|table|table-row|list-item)( |$)/.test(elementStyle.display);
@@ -149,29 +96,31 @@ export function extractText(mode, limit) {
 
       if (node.tagName === "DETAILS" && !node.open) {
         const summary = node.querySelector(":scope > summary");
-        if (summary) visit(summary, childClip, elementStyle, marker, inCell);
+        if (summary) visit(summary, elementStyle, marker, inCell);
       } else {
         for (const child of node.childNodes) {
-          visit(child, childClip, elementStyle, marker, inCell || cell);
+          visit(child, elementStyle, marker, inCell || cell);
           if (text.length > limit) break;
         }
       }
       if (block) separate(inCell ? " " : "\n");
     }
 
-    visit(root, viewport);
+    visit(root);
     return {
       text: text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "").trimEnd(),
       truncated: text.length > limit,
     };
   }
 
-  if (mode === "main") {
-    for (const selector of ["main", '[role="main"]', "article"]) {
-      for (const root of body.querySelectorAll(selector)) {
-        const result = read(root);
-        if (result.text) return result;
-      }
+  if (range) {
+    const result = read(body, range);
+    if (result.text) return { ...result, selected: true };
+  }
+  for (const selector of ["main", '[role="main"]', "article"]) {
+    for (const root of body.querySelectorAll(selector)) {
+      const result = read(root);
+      if (result.text) return result;
     }
   }
   return read(body);
