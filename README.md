@@ -107,6 +107,7 @@ Ulangi langkah ini hanya jika ID ekstensi berubah.
 ### Bertanya tentang halaman
 
 1. Buka panel dari tab yang ingin dibaca. Teks halaman muncul di **Sumber**.
+   Saat pindah tab, klik **Pindai tab aktif** di sidebar. Untuk tab yang belum bisa diakses, Chrome menawarkan izin tambahan lewat **Izinkan akses situs**.
 2. Di **Percakapan**, ketik pertanyaan, misalnya *Apa tiga poin utama halaman ini?*, lalu tekan **Enter** (**Shift+Enter** untuk baris baru).
 
 ### Membaca gambar
@@ -130,8 +131,8 @@ Setelah Ollama dan model terpasang, ekstensi hanya memanggil API lokal. Buka hal
 ## Privasi
 
 - Satu-satunya host yang bisa dihubungi ekstensi adalah `http://127.0.0.1:11434` — dibatasi oleh `host_permissions` dan Content Security Policy di [`manifest.json`](extension/manifest.json).
-- Akses tab memakai izin `activeTab`, sehingga ekstensi hanya membaca tab tempat kamu membuka panel.
-- Izin yang diminta: `activeTab`, `scripting`, `sidePanel`, `storage`.
+- Ikon dan pintasan memakai izin sementara `activeTab`. Tombol sidebar dapat meminta izin opsional membaca semua situs. Izin ini memungkinkan pemindaian gambar dan area dari sidebar. Pemindaian tab baru dimulai setelah kamu memilihnya.
+- Izin yang diminta: `activeTab`, `scripting`, `sidePanel`, `storage`, serta `<all_urls>` jika disetujui dari sidebar.
 
 ## Pemecahan masalah
 

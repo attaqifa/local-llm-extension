@@ -10,6 +10,9 @@ const mode = document.querySelector("#mode");
 const tabTitle = document.querySelector("#tab-title");
 const tabDomain = document.querySelector("#tab-domain");
 const status = document.querySelector("#status");
+const scanRecommendation = document.querySelector("#scan-recommendation");
+const scanActiveTabButton = document.querySelector("#scan-active-tab");
+const scanAccessStatus = document.querySelector("#scan-access-status");
 const imageStatus = document.querySelector("#image-status");
 const workspace = document.querySelector("#workspace");
 const views = workspace.querySelectorAll("[data-workspace-view]");
@@ -62,6 +65,7 @@ function setPrivacy(enabled) {
   if (changed) {
     cancelImage();
     if (enabled) {
+      resetSidebarScan();
       if (document.querySelector("#add-dialog").open) document.querySelector("#cancel-source").click();
       if (currentView === "sources") showView("conversation");
     }
@@ -109,16 +113,19 @@ const messages = {
   selection: "Blok teks di halaman, lalu klik Pindai ulang.",
   interrupted: "Pemindaian terhenti. Klik Pindai ulang untuk melanjutkan.",
   blocked: "Halaman ini tidak bisa dibaca. Gunakan Tambah sumber untuk memasukkan teks sendiri.",
-  lost: "Akses ke halaman berakhir. Buka kembali lewat ikon atau Alt+Shift+G di tab sumber.",
+  lost: "Akses ke halaman berakhir.",
   loading: "Menunggu halaman baru…",
-  navigated: "Klik ikon Baca Halaman atau tekan Alt+Shift+G untuk memberi akses ke halaman baru.",
+  navigated: "Halaman berubah. Klik Pindai tab aktif untuk membaca halaman baru.",
   removed: "Tab sumber sudah ditutup atau dipindahkan. Buka ekstensi di tab yang ingin dibaca.",
 };
 
 let windowId;
+let activeTabId;
+const sidebarScanPermission = { origins: ["<all_urls>"] };
+let sidebarScan = null;
+let sidebarNeedsAccess = false;
 let source = null;
 let scanId = 0;
-let followId = 0;
 let imageScan = null;
 let areaScan = null;
 
@@ -232,6 +239,8 @@ async function scanImage(current) {
 
 function render() {
   const canRead = Boolean(source?.documentId);
+  const recommendActiveTab = Number.isInteger(activeTabId) && (!canRead || activeTabId !== source.tabId);
+  scanRecommendation.hidden = !recommendActiveTab;
   mode.disabled = !canRead;
   for (const button of rescanButtons) button.disabled = !canRead || source.status === "reading";
   updateAreaControls();
@@ -243,10 +252,11 @@ function render() {
   tabDomain.hidden = !source?.hostname;
 
   let message = messages[source?.status ?? "idle"];
-  if (source?.away) {
-    message += " Sumber dari tab sebelumnya. Klik ikon atau tekan Alt+Shift+G di tab baru untuk mengganti sumber.";
+  if (source?.away && source.status !== "removed") {
+    message += " Sumber dari tab sebelumnya.";
   }
   if (status.textContent !== message) status.textContent = message;
+  status.hidden = !source && recommendActiveTab;
   status.classList.toggle("screen-reader", source?.status === "ready" && !source.away);
 }
 
@@ -313,8 +323,58 @@ async function scan(automatic = false, withImage = automatic) {
   }
 }
 
-function beginLaunch(launch) {
+function resetSidebarScan() {
+  sidebarScan = null;
+  sidebarNeedsAccess = false;
+  scanActiveTabButton.disabled = false;
+  scanActiveTabButton.textContent = "Pindai tab aktif";
+  scanAccessStatus.textContent = "";
+}
+
+scanActiveTabButton.addEventListener("click", async () => {
+  const tabId = activeTabId;
+  if (!Number.isInteger(tabId) || (source?.documentId && tabId === source.tabId) || sidebarScan) return;
+  const job = Symbol();
+  sidebarScan = job;
+  scanActiveTabButton.disabled = true;
+  const isCurrent = () => sidebarScan === job && !privacyToggle.checked;
+  try {
+    if (sidebarNeedsAccess && !await chrome.permissions.request(sidebarScanPermission)) {
+      if (isCurrent()) scanAccessStatus.textContent = "Akses ditolak. Kamu juga bisa memindai lewat ikon Baca Halaman atau Alt+Shift+G.";
+      return;
+    }
+    if (!isCurrent()) return;
+
+    const documentId = await readableDocument(tabId);
+    if (!isCurrent()) return;
+    if (documentId) {
+      beginLaunch({ windowId, tabId, documentId, requestId: crypto.randomUUID() }, false);
+      return;
+    }
+
+    const [tab, hasAccess] = await Promise.all([
+      chrome.tabs.get(tabId),
+      chrome.permissions.contains(sidebarScanPermission),
+    ]);
+    if (!isCurrent()) return;
+    sidebarNeedsAccess = !tab.url && !hasAccess;
+    scanActiveTabButton.textContent = sidebarNeedsAccess ? "Izinkan akses situs" : "Pindai tab aktif";
+    scanAccessStatus.textContent = sidebarNeedsAccess
+      ? "Chrome akan meminta izin membaca semua situs agar pemindaian bisa dimulai dari sidebar."
+      : "Halaman ini tidak bisa dibaca. Gunakan Tambah sumber untuk memasukkan teks sendiri.";
+  } catch {
+    if (isCurrent()) scanAccessStatus.textContent = "Pemindaian tidak dapat dimulai. Coba lagi.";
+  } finally {
+    if (sidebarScan === job) {
+      sidebarScan = null;
+      scanActiveTabButton.disabled = false;
+    }
+  }
+});
+
+function beginLaunch(launch, fromStorage = true) {
   if (!launch || launch.windowId !== windowId || launch.requestId === source?.requestId) return;
+  resetSidebarScan();
   const sameDocument = launch.documentId && launch.documentId === source?.documentId && launch.tabId === source.tabId;
   chat.conceal();
   cancelImage();
@@ -332,18 +392,24 @@ function beginLaunch(launch) {
     result: sameDocument ? source.result : null,
     imageReady: sameDocument && source.imageReady,
   };
-  void chrome.storage.session.set({ [consumedKey(windowId)]: launch.requestId }).catch(console.warn);
+  if (fromStorage) {
+    void chrome.storage.session.set({ [consumedKey(windowId)]: launch.requestId }).catch(console.warn);
+  }
   void scan(true);
 }
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId: activatedWindow }) => {
   chat.conceal();
-  if (!source || activatedWindow !== windowId) return;
-  source.away = tabId !== source.tabId;
-  if (source.away) cancelImage();
-  if (source.away && source.status === "reading" && source.documentId) {
-    ++scanId;
-    source.status = source.result ? "ready" : "interrupted";
+  if (activatedWindow !== windowId) return;
+  resetSidebarScan();
+  activeTabId = tabId;
+  if (source) {
+    source.away = tabId !== source.tabId;
+    if (source.away) cancelImage();
+    if (source.away && source.status === "reading" && source.documentId) {
+      ++scanId;
+      source.status = source.result ? "ready" : "interrupted";
+    }
   }
   render();
 });
@@ -370,7 +436,14 @@ function removeSource(tabId) {
 
 chrome.tabs.onRemoved.addListener(removeSource);
 chrome.tabs.onDetached.addListener(removeSource);
-chrome.tabs.onReplaced.addListener((_added, removed) => removeSource(removed));
+chrome.tabs.onReplaced.addListener((added, removed) => {
+  if (activeTabId === removed) {
+    resetSidebarScan();
+    activeTabId = added;
+    render();
+  }
+  removeSource(removed);
+});
 mode.addEventListener("change", () => void scan());
 
 sourceToggle.addEventListener("click", () => showView("sources"));
@@ -427,6 +500,9 @@ async function initialize() {
   });
   const state = await chrome.storage.session.get([key, consumed]);
   if (!liveLaunchReceived && state[key]?.requestId !== state[consumed]) beginLaunch(state[key]);
+  const [activeTab] = await chrome.tabs.query({ active: true, windowId });
+  activeTabId ??= activeTab?.id;
+  render();
 }
 
 void initialize().catch(console.warn);

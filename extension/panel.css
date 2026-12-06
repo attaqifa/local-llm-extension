@@ -35,6 +35,9 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .view-switch button { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 5px 3px 9px; color: var(--secondary); }
 .view-switch [aria-current] { border-bottom-color: var(--accent); color: var(--accent); }
 #source-count { background: var(--wash); border-radius: 5px; padding: 0 5px; font-size: 11px; }
+#scan-recommendation { padding: 8px var(--gutter); background: var(--tint); border-bottom: 1px solid var(--line); }
+#scan-access-status:not(:empty) { margin-top: 4px; }
+.view-switch:has(#open-settings[aria-current]) + #scan-recommendation { display: none; }
 .workspace { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 16px var(--gutter); overflow-wrap: anywhere; }
 #tab-domain { font-size: 11px; }
 #tab-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -99,7 +102,7 @@ dialog .meta, dialog .status { margin-top: 6px; }
 .dialog-actions { justify-content: flex-end; margin-top: 16px; }
 #private-panel { display: none; }
 body[data-private] #private-panel { display: block; }
-body[data-private] :is(#context, #turns, #composer, #sources-panel, #show-sources, #add-missing-source, #add-dialog),
+body[data-private] :is(#scan-recommendation, #context, #turns, #composer, #sources-panel, #show-sources, #add-missing-source, #add-dialog),
 body[data-private] #show-chat[aria-current] { display: none; }
 body[data-private] #open-settings { margin-inline-start: auto; }
 .private-actions { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; background: white; padding-bottom: 6px; }
