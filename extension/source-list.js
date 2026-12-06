@@ -312,5 +312,5 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
     if (item) remove(item);
   }
 
-  return { page, reset, openAdd, addImage, addManualImage, clearImage };
+  return { page, reset, openAdd, addImage, clearImage };
 }

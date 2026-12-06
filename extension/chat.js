@@ -138,9 +138,11 @@ export function createChat(onSubmit, cancelImage) {
       job.turn.message.textContent = message;
       job.turn.message.hidden = !message;
     }
-    const field = job.private ? privateChat.input : prompt;
-    if (restorePrompt && !field.value) field.value = job.question;
-    if (privateChat.enabled) privateChat.finish(job.completed ? job.reply.data : "", message);
+    const restoredQuestion = restorePrompt ? job.question : "";
+    if (!job.private && !prompt.value && restoredQuestion) prompt.value = restoredQuestion;
+    if (privateChat.enabled) {
+      privateChat.finish(job.completed ? job.reply.data : "", message, job.private ? restoredQuestion : "");
+    }
     const restoreFocus = document.activeElement === stop;
     controls();
     if (restoreFocus && !privateChat.enabled) prompt.focus();
@@ -179,8 +181,7 @@ export function createChat(onSubmit, cancelImage) {
   async function submit() {
     const isPrivate = privateChat.enabled;
     if (running || checking || !modelReady) return;
-    const field = isPrivate ? privateChat.input : prompt;
-    const question = field.value.trim();
+    const question = (isPrivate ? privateChat.draft : prompt.value).trim();
     const modelName = model.value;
     const included = sources;
     const conversation = isPrivate ? privateHistory : history;
@@ -205,8 +206,8 @@ export function createChat(onSubmit, cancelImage) {
     const controller = new AbortController();
     const job = { controller, question, turn, private: isPrivate, reply: turn?.text ?? document.createTextNode("") };
     running = job;
-    field.value = "";
     if (isPrivate) privateChat.reset();
+    else prompt.value = "";
     controls();
     (isPrivate ? document.querySelector("#private-stop") : stop).focus();
 
