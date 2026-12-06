@@ -6,9 +6,9 @@
 ![Ollama](https://img.shields.io/badge/LLM-Ollama%20lokal-000000?logo=ollama&logoColor=white)
 ![Version](https://img.shields.io/badge/version-0.2.0-blue)
 
-Ekstensi Chrome dan Edge yang membuka panel samping untuk **meringkas, menjelaskan, menerjemahkan, dan menjawab pertanyaan tentang halaman web** memakai model bahasa yang berjalan **lokal** lewat [Ollama](https://ollama.com). Teks halaman dan gambar tidak dikirim ke server pihak ketiga; semua permintaan hanya menuju `http://127.0.0.1:11434`.
+Ekstensi Chrome dan Edge yang membuka panel samping untuk **meringkas, menjelaskan, menerjemahkan, dan menjawab pertanyaan tentang halaman web** memakai model bahasa yang berjalan **lokal** lewat [Ollama](https://ollama.com). Permintaan model dikirim ke Ollama di perangkat yang sama melalui `http://127.0.0.1:11434`.
 
-Model bawaan `gemma4:e4b` juga bisa membaca tulisan pada gambar di halaman, screenshot yang ditempel, dan file gambar lokal.
+Gunakan model percakapan lokal yang sudah kamu punya di Ollama. Untuk membaca tulisan pada gambar, screenshot, atau file gambar, pilih model yang mendukung gambar.
 
 ## Daftar isi
 
@@ -18,6 +18,7 @@ Model bawaan `gemma4:e4b` juga bisa membaca tulisan pada gambar di halaman, scre
 - [Penggunaan](#penggunaan)
 - [Privasi](#privasi)
 - [Pemecahan masalah](#pemecahan-masalah)
+- [Publikasi](#publikasi)
 - [Pengembangan](#pengembangan)
 - [Struktur proyek](#struktur-proyek)
 - [Rancangan dan roadmap](#rancangan-dan-roadmap)
@@ -38,69 +39,54 @@ Model bawaan `gemma4:e4b` juga bisa membaca tulisan pada gambar di halaman, scre
 
 | Komponen | Versi / catatan |
 | --- | --- |
-| OS | Windows 10/11 (panduan izin di bawah khusus Windows) |
+| OS | Windows 10 22H2 atau lebih baru (langkah di bawah untuk Windows) |
 | Browser | Chrome 116+ atau Microsoft Edge |
 | [Ollama](https://ollama.com/download/windows) | Berjalan di `127.0.0.1:11434` |
-| Model | `gemma4:e4b` (disarankan; mendukung gambar) atau model lokal lain |
+| Model | Satu model percakapan lokal yang terpasang di Ollama |
 
 ## Instalasi
 
-### 1. Pasang Ollama dan unduh model
+### 1. Pasang Ollama dan pilih satu model
 
 1. Unduh dan jalankan installer [Ollama untuk Windows](https://ollama.com/download/windows), lalu buka **Ollama** dari Start Menu.
-2. Di PowerShell, unduh model dan pastikan model muncul di daftar:
+2. Sudah punya model percakapan lokal? Jalankan `ollama list` di PowerShell untuk melihat nama model, lalu lanjut ke langkah 2.
+3. Jika belum, pilih salah satu perintah di bawah dan jalankan di PowerShell. Tunggu unduhan selesai, lalu jalankan `ollama list` untuk memastikannya terpasang.
 
-   ```powershell
-   ollama pull gemma4:e4b
-   ollama list
-   ```
+| Kebutuhan | Contoh unduhan |
+| --- | --- |
+| Mulai dari model teks kecil | `ollama pull qwen2.5:1.5b` · [Qwen 2.5](https://ollama.com/library/qwen2.5:1.5b) |
+| Alternatif model teks | `ollama pull llama3.2:3b` · [Llama 3.2](https://ollama.com/library/llama3.2:3b) |
+| Membaca teks dan gambar | `ollama pull qwen2.5vl:3b` · [Qwen 2.5 VL](https://ollama.com/library/qwen2.5vl:3b) |
+| Alternatif model teks dan gambar | `ollama pull gemma4:e4b` · [Gemma 4](https://ollama.com/library/gemma4:e4b) |
 
-[Ollama di Windows](https://docs.ollama.com/windows) · [Gemma 4 E4B](https://ollama.com/library/gemma4:e4b)
+Kamu juga bisa mengunduh model lewat aplikasi desktop Ollama. Untuk model lain, salin nama beserta tag dari katalog, lalu gunakan perintah `ollama pull NAMA_MODEL`. Pilih varian lokal yang mendukung percakapan. Untuk gambar, cari varian dengan dukungan **Vision**. Ukuran unduhan tercantum pada halaman model. [Aplikasi Ollama](https://ollama.com/blog/new-app) · [Katalog model lokal](https://ollama.com/search?c=local)
+
+Versi ini memakai API lokal Ollama di `http://127.0.0.1:11434`. Model untuk aplikasi seperti LM Studio bisa dipakai jika tersedia dalam versi yang dapat dijalankan lewat Ollama.
 
 ### 2. Muat ekstensi di Chrome atau Edge
 
-1. Clone repositori ini, atau pilih **Code → Download ZIP** lalu ekstrak.
-
-   ```powershell
-   git clone https://github.com/attaqifa/local-llm-extension.git
-   ```
-
+1. Di halaman repositori GitHub, pilih **Code → Download ZIP** lalu ekstrak.
 2. Buka `chrome://extensions` (Chrome) atau `edge://extensions` (Edge).
 3. Aktifkan **Developer mode**.
 4. Klik **Load unpacked** dan pilih subfolder **`extension/`** (yang berisi `manifest.json`).
-5. Salin **ID** ekstensi dari kartu **Baca Halaman** (atau dari **Details**). Sematkan ikonnya lewat menu puzzle agar mudah dibuka.
+5. Sematkan **Baca Halaman** lewat menu puzzle agar mudah dibuka.
 
 [Panduan Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Panduan Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/extension-sideloading)
 
 ### 3. Izinkan ekstensi mengakses Ollama
 
-Ollama hanya menerima permintaan dari *origin* yang diizinkan. Tambahkan origin ekstensi ke variabel lingkungan `OLLAMA_ORIGINS` (sekali saja). Alamat lengkapnya juga bisa disalin dari **Pengaturan** di panel. [Dokumentasi origin Ollama](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)
+1. Buka halaman web berisi teks, klik ikon **Baca Halaman**, lalu buka **Pengaturan**. Jika Ollama sudah tersambung, lanjut ke langkah 4.
+2. Jika akses ditolak, klik **Salin alamat**. Alamatnya berbentuk `chrome-extension://ID_EKSTENSI`. Kamu juga bisa menyusunnya dari ID di halaman pengelola ekstensi, tanpa garis miring di akhir.
+3. Cari **Edit environment variables for your account** di Start Menu. Di bagian **User variables**, buat variabel bernama `OLLAMA_ORIGINS` dan tempel alamat tadi sebagai nilainya. Jika variabel sudah ada, tambahkan alamat baru dengan pemisah koma tanpa spasi.
+4. Dari ikon Ollama di tray Windows, pilih keluar, lalu buka ulang **Ollama** dari Start Menu. Kembali ke panel dan klik **Cek ulang**.
 
-1. Keluar dari Ollama lewat ikon tray (atau **Ctrl+C** jika menjalankan `ollama serve`).
-2. Buka **Edit environment variables for your account** dari Start Menu.
-3. Di **User variables**, buat atau edit variabel berikut:
-
-   | Kolom | Isi |
-   | --- | --- |
-   | Variable name | `OLLAMA_ORIGINS` |
-   | Variable value | `chrome-extension://ID_EKSTENSI` |
-
-   Ganti `ID_EKSTENSI` dengan ID dari langkah 2, tanpa garis miring di akhir. Jika variabel sudah ada, tambahkan nilai baru dengan pemisah koma tanpa spasi (misalnya ID Chrome dan Edge yang berbeda).
-
-4. Klik **OK**, lalu buka lagi **Ollama** dari Start Menu.
-
-Atau lewat PowerShell (menimpa nilai lama):
-
-```powershell
-[Environment]::SetEnvironmentVariable("OLLAMA_ORIGINS", "chrome-extension://ID_EKSTENSI", "User")
-```
-
-Ulangi langkah ini hanya jika ID ekstensi berubah.
+Lakukan ini sekali per ID ekstensi. Jika kamu memasang dari Chrome Web Store atau di browser lain, gunakan alamat yang ditampilkan oleh pemasangan tersebut. [Dokumentasi izin Ollama](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)
 
 ### 4. Cek sambungan
 
-1. Buka halaman web berisi teks, lalu klik ikon **Baca Halaman** atau tekan **Alt+Shift+G**.
-2. Buka **Pengaturan → Cek ulang**. Tunggu status **Ollama lokal tersambung.** dan pastikan **Model lokal** menampilkan `gemma4:e4b`.
+1. Di **Pengaturan**, tunggu status **Ollama lokal tersambung.** Panel memilih model percakapan yang tersedia dan mengingat model yang kamu pilih sendiri.
+2. Untuk fitur gambar, pilih model yang berlabel **Teks dan gambar** setelah dipilih. Setelah mengunduh model baru, klik **Cek ulang** untuk memperbarui daftar.
+3. Kembali ke **Percakapan** dan kirim “Ringkas halaman ini dalam tiga poin.” Jika jawaban muncul, pemasangan selesai.
 
 ## Penggunaan
 
@@ -111,6 +97,8 @@ Ulangi langkah ini hanya jika ID ekstensi berubah.
 2. Di **Percakapan**, ketik pertanyaan atau instruksi, lalu klik **Kirim** atau tekan **Enter** (**Shift+Enter** untuk baris baru). Kirim tanpa mengetik untuk meringkas sumber, melanjutkan percakapan tanpa sumber, atau memulai percakapan baru.
 
 ### Membaca gambar
+
+Di **Pengaturan → Model lokal**, pilih model yang menampilkan kemampuan **Teks dan gambar**.
 
 | Cara | Langkah |
 | --- | --- |
@@ -133,47 +121,54 @@ Setelah Ollama dan model terpasang, ekstensi hanya memanggil API lokal. Buka hal
 
 ## Privasi
 
-- Satu-satunya host yang bisa dihubungi ekstensi adalah `http://127.0.0.1:11434` — dibatasi oleh `host_permissions` dan Content Security Policy di [`manifest.json`](extension/manifest.json).
+- Permintaan dari ekstensi ke model dibatasi ke `http://127.0.0.1:11434` oleh [manifest](extension/manifest.json).
 - Ikon dan pintasan memakai izin sementara `activeTab`. Tombol sidebar dapat meminta izin opsional membaca semua situs. Izin ini memungkinkan pemindaian teks dan gambar dari sidebar. Pemindaian tab baru dimulai setelah kamu memilihnya.
-- Izin yang diminta: `activeTab`, `scripting`, `sidePanel`, `storage`, serta `<all_urls>` jika disetujui dari sidebar.
+- Rincian data yang diproses, penyimpanan, dan izin tersedia di [kebijakan privasi](PRIVACY.md).
 
 ## Pemecahan masalah
 
 | Gejala | Solusi |
 | --- | --- |
-| **Izin koneksi diperlukan** / Ollama menolak akses | Pastikan `OLLAMA_ORIGINS` cocok dengan ID ekstensi yang dipakai, termasuk awalan `chrome-extension://`. Restart Ollama dari tray, lalu **Cek ulang**. |
-| Ollama tidak dapat dijangkau | Buka `http://127.0.0.1:11434` di tab biasa. Jika tidak terbuka, jalankan Ollama dari Start Menu. |
+| **Izin koneksi diperlukan** / Ollama menolak akses | Buka **Pengaturan → Salin alamat** dan cocokkan hasilnya dengan `OLLAMA_ORIGINS`. Buka ulang Ollama dari tray, lalu klik **Cek ulang**. |
+| Ollama tidak dapat dijangkau | Buka Ollama dari Start Menu. Kunjungi `http://127.0.0.1:11434` di tab biasa untuk mengecek apakah server berjalan, lalu klik **Cek ulang**. |
 | `ollama serve` gagal `bind` di port `11434` | Ollama sudah berjalan. Pakai instance itu, atau restart lewat tray setelah mengubah izin. |
-| Model tidak muncul | Jalankan `ollama list`; jika belum ada, `ollama pull gemma4:e4b`, lalu **Cek ulang**. |
+| Model belum muncul | Jalankan `ollama list`. Jika belum terpasang, unduh model percakapan lokal pilihanmu, lalu klik **Cek ulang**. |
+| Model tidak mendukung percakapan teks | Pilih model chat di **Pengaturan → Model lokal**. Model embedding tidak bisa menjawab pertanyaan. |
 | Perintah `ollama` tidak dikenali | Buka ulang PowerShell setelah instalasi. |
 | Teks tab tidak muncul | Halaman pengaturan browser dan penampil PDF bawaan membatasi akses. Gunakan **Tambah sumber**. |
-| Gambar tidak masuk ke **Sumber** | Pakai model dengan dukungan gambar (mis. `gemma4:e4b`), gulir sampai gambar terlihat utuh, lalu **Pindai ulang**. |
+| Gambar tidak masuk ke **Sumber** | Pakai model yang menampilkan **Teks dan gambar**, gulir sampai gambar terlihat utuh, lalu klik **Pindai ulang**. |
+| Respons terasa lambat atau memori habis | Coba tag model berukuran lebih kecil. Buka kembali **Pengaturan → Cek ulang** setelah mengunduhnya. |
 
 Setelah mengubah file proyek, klik **Reload** pada kartu ekstensi di `chrome://extensions`, lalu buka panel lagi dari tab sumber.
 
+## Publikasi
+
+Cara membuat ZIP ekstensi, menyiapkan listing, dan mengisi instruksi pengujian reviewer tersedia di [panduan rilis](RELEASE.md).
+
 ## Pengembangan
 
-Ekstensi tidak memerlukan build. Node.js hanya dibutuhkan untuk test dan screenshot.
+Ekstensi tidak memerlukan build. Node.js hanya dibutuhkan untuk test dan screenshot. Contoh berikut menggunakan PowerShell di Windows.
 
 ```powershell
-npm install
+npm.cmd ci
 ```
 
 ```powershell
-npm test
+npm.cmd test
 ```
 
-`npm test` menjalankan unit test klien Ollama ([`tests/ollama.test.mjs`](tests/ollama.test.mjs)) dengan `node:test`.
+`npm.cmd test` menjalankan unit test klien Ollama ([`tests/ollama.test.mjs`](tests/ollama.test.mjs)) dengan `node:test`.
 
 ```powershell
-npm run shot
+npx.cmd playwright install chromium
+npm.cmd run shot
 ```
 
-`npm run shot` memuat ekstensi asli di Chromium (Playwright), memalsukan respons Ollama, dan menyimpan screenshot panel ke `.shots/`. Opsi yang tersedia:
+`npm.cmd run shot` memuat ekstensi asli di Chromium (Playwright), menyimulasikan respons Ollama, dan menyimpan screenshot panel ke `.shots/`. Opsi yang tersedia:
 
 ```powershell
-npm run shot -- --list
-npm run shot -- --width 360 --height 700 --scale 2 chat
+npm.cmd run shot -- --list
+npm.cmd run shot -- --width 360 --height 700 --scale 2 chat
 ```
 
 Gunakan `--scheme dark` untuk tema gelap dan `--headed` untuk melihat browser.

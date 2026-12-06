@@ -1,7 +1,7 @@
 const endpoint = "http://127.0.0.1:11434";
 
 const messages = {
-  unreachable: "Ollama tidak dapat dijangkau. Jalankan Ollama lokal dan periksa izin origin ekstensi.",
+  unreachable: "Ollama tidak dapat dijangkau. Buka Ollama, lalu klik Cek ulang.",
   origin: "Ollama menolak akses dari ekstensi ini.",
   missing: "Model tidak tersedia. Periksa daftar model lokal.",
   remote: "Pilih model yang berjalan di perangkat ini.",
@@ -101,6 +101,16 @@ export async function inspectLocalModel(model, signal) {
     thinkingValues = legacyGemma ? [false, true] : [];
   }
   return { thinkingValues, vision: details.capabilities?.includes("vision") === true };
+}
+
+export async function findChatModel(names, signal) {
+  for (const name of names) {
+    try {
+      return { name, ...await inspectLocalModel(name, signal) };
+    } catch (error) {
+      if (signal.aborted || !["incompatible", "missing", "remote"].includes(error.code)) throw error;
+    }
+  }
 }
 
 export async function streamChat({ model, messages, think = false, signal, onText }) {

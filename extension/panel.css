@@ -66,7 +66,10 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .setting-row label { margin: 0; font-size: 13px; color: inherit; }
 .setting-row select { max-width: 68%; }
 .setting-row button { flex: none; }
-#ollama-origin { margin-top: 12px; }
+#ollama-origin, #ollama-help { margin-top: 12px; }
+#ollama-origin-address { display: block; margin-block: 6px; color: var(--ink); word-break: break-all; }
+#ollama-copy-status:not(:empty), #ollama-origin > p:last-child { margin-top: 4px; }
+:is(#ollama-origin, #ollama-help) a { color: var(--accent); text-underline-offset: 2px; }
 #display-settings { margin-top: 12px; }
 #display-settings > .setting-row { padding: 7px 3px; border: 0; }
 #private-mode { inline-size: 18px; block-size: 18px; accent-color: var(--accent); }

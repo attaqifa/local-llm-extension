@@ -1,6 +1,6 @@
 # Rancangan extension Ollama untuk penggunaan harian
 
-Dokumen kerja untuk membangun extension Manifest V3 di Chrome dan Edge pada Windows. Extension membuka panel samping, membaca tab aktif, memindai gambar yang relevan, lalu menyediakan alat untuk bertanya dan mengolah sumber secara lokal lewat `gemma4:e4b`.
+Dokumen kerja untuk membangun extension Manifest V3 di Chrome dan Edge pada Windows. Extension membuka panel samping, membaca tab aktif, memindai gambar yang relevan, lalu menyediakan alat untuk bertanya dan mengolah sumber lewat model lokal di Ollama.
 
 [Panduan pemasangan dan izin koneksi untuk pengguna Windows](README.md)
 
@@ -80,7 +80,7 @@ Kerjakan sesuai urutan. Pada akhir tiap tahap, jalankan verifikasi dan catat has
 - [x] Tambahkan kelola sumber, pertanyaan lanjutan, dan input teks manual atau file lokal. Pertahankan sumber yang telah dibaca jika koneksi gagal.
 - [x] **Lulus ketika** jalur teks bekerja dengan internet diputus dan Ollama aktif. Uji pembatalan, respons parsial, Ollama mati, origin ditolak, dan model tidak tersedia.
 
-**Pemakaian.** Muat ulang ekstensi, jalankan Ollama, lalu buka **Baca Halaman** dari halaman web. Model bawaan adalah `gemma4:e4b`. Buka **Pengaturan** untuk memilih model dan mengatur **Thinking**. Pilihan **Nyala** atau **Mati** tersedia pada model yang mendukung kedua mode, disimpan di browser, dan berlaku untuk permintaan berikutnya. Nilai awalnya **Mati**. Gunakan **Tambah sumber** untuk mengetik, menempel teks, atau memilih file TXT atau Markdown. Urutan di **Sumber** menentukan teks yang masuk dalam batas gabungan 6.000 karakter.
+**Pemakaian.** Muat ulang ekstensi, jalankan Ollama, lalu buka **Baca Halaman** dari halaman web. Panel memakai model yang dipilih sebelumnya jika tersedia, atau memilih model percakapan lokal yang tersedia. Buka **Pengaturan** untuk mengganti model dan mengatur **Thinking**. Pilihan **Nyala** atau **Mati** tersedia pada model yang mendukung kedua mode, disimpan di browser, dan berlaku untuk permintaan berikutnya. Nilai awalnya **Mati**. Gunakan **Tambah sumber** untuk mengetik, menempel teks, atau memilih file TXT atau Markdown. Urutan di **Sumber** menentukan teks yang masuk dalam batas gabungan 6.000 karakter.
 
 Jika Ollama menolak origin, gunakan ID ekstensi yang muncul di panel atau di halaman pengelola ekstensi. Hentikan instance Ollama yang sedang berjalan, lalu jalankan perintah berikut di PowerShell. Untuk dua ID berbeda, pisahkan kedua origin dengan koma. [Konfigurasi origin Ollama](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)
 

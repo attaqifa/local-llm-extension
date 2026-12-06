@@ -1,7 +1,6 @@
-import { inspectLocalModel, listLocalModels, streamChat } from "./ollama.js";
+import { findChatModel, inspectLocalModel, listLocalModels, streamChat } from "./ollama.js";
 import { createPrivateChat } from "./private-chat.js";
 
-const DEFAULT_MODEL = "gemma4:e4b";
 const MODEL_KEY = "selectedModel";
 const THINKING_KEY = "thinkingEnabled";
 
@@ -18,11 +17,16 @@ export function createChat(onSubmit, cancelImage) {
   const turns = document.querySelector("#turns");
   const template = document.querySelector("#turn-template");
   const model = document.querySelector("#model");
+  const modelCapabilities = document.querySelector("#model-capabilities");
   const thinkingField = document.querySelector("#thinking-field");
   const thinking = document.querySelector("#thinking");
   const check = document.querySelector("#check-models");
   const status = document.querySelector("#ollama-status");
   const origin = document.querySelector("#ollama-origin");
+  const originAddress = document.querySelector("#ollama-origin-address");
+  const copyOrigin = document.querySelector("#copy-ollama-origin");
+  const copyStatus = document.querySelector("#ollama-copy-status");
+  const help = document.querySelector("#ollama-help");
   const connectionProblem = document.querySelector("#connection-problem");
   const connectionMessage = document.querySelector("#connection-message");
   const form = document.querySelector("#composer");
@@ -31,9 +35,9 @@ export function createChat(onSubmit, cancelImage) {
   const stop = document.querySelector("#stop");
   const addMissingSource = document.querySelector("#add-missing-source");
 
-  origin.querySelector("code").textContent = location.origin;
+  originAddress.textContent = location.origin;
 
-  let preferred = DEFAULT_MODEL;
+  let preferred = "";
   let canToggleThinking = false;
   let sources = [];
   let history = [];
@@ -47,6 +51,7 @@ export function createChat(onSubmit, cancelImage) {
 
   function controls() {
     model.disabled = Boolean(running || checking || model.options.length < 2);
+    modelCapabilities.hidden = !modelReady;
     thinkingField.hidden = !canToggleThinking;
     thinking.disabled = Boolean(running || checking || !modelReady || !canToggleThinking);
     check.disabled = Boolean(running || checking);
@@ -60,6 +65,8 @@ export function createChat(onSubmit, cancelImage) {
   function setStatus(text, issue) {
     status.textContent = text;
     origin.hidden = issue !== "origin";
+    help.hidden = !["missing", "incompatible", "remote"].includes(issue);
+    copyStatus.textContent = "";
     connectionProblem.hidden = !issue;
     connectionMessage.textContent = issue ? connectionIssues[issue] ?? "Koneksi perlu diperiksa." : "";
   }
@@ -75,25 +82,37 @@ export function createChat(onSubmit, cancelImage) {
 
     let listLoaded = !reloadList;
     try {
+      let details;
       if (reloadList) {
         const names = await listLocalModels(controller.signal);
         if (checking !== controller) return;
         listLoaded = true;
+        const selected = [preferred, model.value].find((name) => names.includes(name));
         const placeholder = new Option("Pilih model lokal", "");
         placeholder.disabled = true;
         model.replaceChildren(placeholder, ...names.map((name) => new Option(name, name)));
-        model.value = names.includes(preferred) ? preferred : "";
-        if (!model.value) {
-          setStatus(names.length ? preferred + " tidak tersedia. Pilih model lokal lain."
-            : "Ollama tersambung. Belum ada model lokal.", "missing");
+        const candidates = selected ? [selected, ...names.filter((name) => name !== selected)] : names;
+        details = await findChatModel(candidates, controller.signal);
+        if (checking !== controller || controller.signal.aborted) return;
+        if (!details) {
+          setStatus(names.length ? "Unduh model yang mendukung percakapan, lalu klik Cek ulang."
+            : "Belum ada model lokal. Unduh satu model, lalu klik Cek ulang.", "missing");
           return;
         }
+        model.value = details.name;
+      } else {
+        details = await inspectLocalModel(model.value, controller.signal);
       }
 
-      const { thinkingValues, vision } = await inspectLocalModel(model.value, controller.signal);
       if (checking !== controller || controller.signal.aborted) return;
+      const { thinkingValues, vision } = details;
+      if (!reloadList) {
+        preferred = model.value;
+        void chrome.storage.local.set({ [MODEL_KEY]: preferred }).catch(console.warn);
+      }
       canToggleThinking = thinkingValues.includes(false) && thinkingValues.includes(true);
       visionReady = vision;
+      modelCapabilities.textContent = vision ? "Teks dan gambar" : "Teks";
       modelReady = true;
       setStatus("Ollama lokal tersambung.");
     } catch (error) {
@@ -252,9 +271,15 @@ export function createChat(onSubmit, cancelImage) {
   }
 
   check.addEventListener("click", () => void refreshModels());
+  copyOrigin.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.origin);
+      copyStatus.textContent = "Alamat disalin.";
+    } catch {
+      copyStatus.textContent = "Salin alamat di atas secara manual.";
+    }
+  });
   model.addEventListener("change", () => {
-    preferred = model.value;
-    void chrome.storage.local.set({ [MODEL_KEY]: preferred }).catch(console.warn);
     void refreshModels(false);
   });
   thinking.addEventListener("change", () => {

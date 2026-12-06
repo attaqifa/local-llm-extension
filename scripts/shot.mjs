@@ -131,6 +131,67 @@ const scenarios = {
     await page.click("#open-settings");
     await page.waitForFunction(() => !document.querySelector("#model")?.disabled).catch(() => {});
   },
+  "local-models": async (page) => {
+    const embedding = "all-minilm:latest";
+    const text = "llama3.2:3b";
+    const vision = "qwen2.5vl:3b";
+    let names = [];
+    await page.route("**/api/tags", (route) => route.fulfill(jsonReply({
+      models: names.map((name) => ({ name })),
+    })));
+    await page.route("**/api/show", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const { model } = route.request().postDataJSON();
+      const capabilities = model === embedding ? ["embedding"] : ["completion"];
+      if (model === vision) capabilities.push("vision");
+      return route.fulfill(jsonReply({ capabilities }));
+    });
+    const openSettings = () => page.click("#open-settings");
+    const capabilities = page.locator("#model-capabilities");
+    const select = page.locator("#model");
+    const status = page.locator("#ollama-status");
+    await page.reload();
+    await openSettings();
+    await status.filter({ hasText: "Belum ada model lokal." }).waitFor();
+    await page.locator("#ollama-help a").waitFor();
+
+    names = [embedding, text];
+    await page.click("#check-models");
+    await capabilities.filter({ hasText: /^Teks$/ }).waitFor();
+    assert.equal(await select.inputValue(), text);
+    await page.click("#show-chat");
+    await sendChat(page, () => page.click("#send"));
+
+    await page.evaluate((model) => chrome.storage.local.set({ selectedModel: model }), embedding);
+    await page.reload();
+    await openSettings();
+    await capabilities.filter({ hasText: /^Teks$/ }).waitFor();
+    assert.equal(await select.inputValue(), text);
+
+    names.push(vision);
+    await page.click("#check-models");
+    await select.selectOption(vision);
+    await capabilities.filter({ hasText: /^Teks dan gambar$/ }).waitFor();
+    await page.reload();
+    await openSettings();
+    await capabilities.filter({ hasText: /^Teks dan gambar$/ }).waitFor();
+    assert.equal(await select.inputValue(), vision);
+    await page.evaluate(() => chrome.storage.local.remove("selectedModel"));
+  },
+  "ollama-setup": async (page) => {
+    await page.route("**/api/tags", (route) => route.fulfill({ status: 403, headers: cors }));
+    await page.reload();
+    await page.locator("#connection-problem button").click();
+    const originAddress = page.locator("#ollama-origin-address");
+    const origin = "chrome-extension://" + new URL(page.url()).host;
+    assert.equal(await originAddress.textContent(), origin);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (text) => { document.body.dataset.copiedOrigin = text; };
+    });
+    await page.click("#copy-ollama-origin");
+    await page.getByText("Alamat disalin.", { exact: true }).waitFor();
+    assert.equal(await page.locator("body").getAttribute("data-copied-origin"), origin);
+  },
   chat: async (page) => {
     await addSource(page);
     await page.click("#show-chat");

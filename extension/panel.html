@@ -46,8 +46,11 @@
 
       <section id="settings-panel" data-workspace-view="settings" aria-label="Pengaturan" hidden>
         <div class="setting-row">
-          <label for="model">Model lokal</label>
-          <select id="model" disabled>
+          <div>
+            <label for="model">Model lokal</label>
+            <p id="model-capabilities" class="meta" hidden></p>
+          </div>
+          <select id="model" aria-describedby="model-capabilities" disabled>
             <option value="">Memuat model…</option>
           </select>
         </div>
@@ -62,7 +65,14 @@
           <p id="ollama-status" class="status" role="status">Memeriksa Ollama…</p>
           <button id="check-models" class="text-button" type="button">Cek ulang</button>
         </div>
-        <p id="ollama-origin" class="status" hidden>Tambahkan <code></code> ke OLLAMA_ORIGINS.</p>
+        <div id="ollama-origin" hidden>
+          <p class="status">Tambahkan alamat ini ke <code>OLLAMA_ORIGINS</code>, lalu buka ulang Ollama.</p>
+          <p class="status"><code id="ollama-origin-address"></code></p>
+          <button id="copy-ollama-origin" type="button">Salin alamat</button>
+          <p id="ollama-copy-status" class="status" role="status"></p>
+          <p class="status"><a href="https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama" target="_blank" rel="noopener noreferrer">Panduan izin Ollama</a></p>
+        </div>
+        <p id="ollama-help" class="status" hidden><a href="https://ollama.com/search?c=local" target="_blank" rel="noopener noreferrer">Lihat katalog model lokal</a></p>
         <details id="display-settings">
           <summary>Tampilan</summary>
           <div class="setting-row">
