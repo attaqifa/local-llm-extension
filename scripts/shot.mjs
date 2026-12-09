@@ -121,6 +121,73 @@ const scenarios = {
       await context.unroute(SCAN_FIXTURE);
     }
   },
+  "page-navigation": async (page) => {
+    const context = page.context();
+    const first = "Isi halaman pertama.";
+    const second = "Isi halaman kedua.";
+    const pages = `${SCAN_FIXTURE}/**`;
+    await context.route(pages, (route) => route.fulfill({
+      contentType: "text/html",
+      body: `<main>${route.request().url().endsWith("/first") ? first : second}</main>`,
+    }));
+    const tab = await context.newPage();
+    const scanButton = page.locator("#scan-active-tab");
+    const notice = page.locator("#navigation-notice");
+    const prompt = page.locator("#prompt");
+    const previousTurns = page.locator("#turns .turn");
+    let requests = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/chat")) requests++;
+    });
+    try {
+      await tab.goto(`${SCAN_FIXTURE}/first`);
+      await tab.bringToFront();
+      await scanButton.click();
+      await page.waitForFunction(() => document.querySelector("#source-count").textContent === "1");
+      await addSource(page, "Catatan halaman pertama.");
+      await page.click("#show-chat");
+      await prompt.fill("Ringkas halaman pertama.");
+      const oldMessages = await sendChat(page, () => page.click("#send"));
+      assert.match(oldMessages.at(-1).content, new RegExp(first));
+
+      await prompt.fill("Ringkas halaman ini.");
+      await tab.goto(`${SCAN_FIXTURE}/second`);
+      await notice.getByText("Halaman berubah.", { exact: false }).waitFor();
+      assert.equal(await previousTurns.count(), 1);
+      assert.equal(await page.locator("#send").isDisabled(), true);
+      assert.equal(await page.locator("#composer-sources").isVisible(), false);
+      await prompt.press("Enter");
+      assert.equal(requests, 1);
+
+      await scanButton.click();
+      await notice.waitFor({ state: "hidden" });
+      assert.equal(await previousTurns.count(), 0);
+      assert.equal(await prompt.inputValue(), "Ringkas halaman ini.");
+      const messages = await sendChat(page, () => page.click("#send"));
+      assert.equal(messages.length, 2);
+      assert.match(messages.at(-1).content, new RegExp(second));
+      assert.equal(messages.at(-1).content.includes("halaman pertama"), false);
+
+      await page.bringToFront();
+      await page.keyboard.press("Alt+Shift+P");
+      const privateInput = page.locator("#private-input");
+      await privateInput.fill("Percakapan berikutnya.");
+      await tab.goto(`${SCAN_FIXTURE}/first`);
+      await notice.getByText("Konteks berubah.", { exact: false }).waitFor();
+      assert.equal(await scanButton.isVisible(), false);
+      assert.equal(await page.locator("#private-send").isDisabled(), true);
+      await page.locator("#restart-chat").click();
+      await notice.waitFor({ state: "hidden" });
+      await privateInput.click();
+      assert.equal(await privateInput.inputValue(), "Percakapan berikutnya.");
+      const withoutTab = await sendChat(page, () => page.click("#private-send"), "#private-show-answer");
+      assert.equal(withoutTab.length, 2);
+      assert.equal(withoutTab.at(-1).content, "Percakapan berikutnya.");
+    } finally {
+      await page.evaluate(() => chrome.storage.local.set({ privateMode: false }));
+      await context.unroute(pages);
+    }
+  },
   "add-dialog": async (page) => {
     await page.click("#show-sources");
     await page.click("#add-source");

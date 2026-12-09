@@ -36,6 +36,7 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .view-switch [aria-current] { border-bottom-color: var(--accent); color: var(--accent); }
 #source-count { background: var(--wash); border-radius: 5px; padding: 0 5px; font-size: 11px; }
 #scan-recommendation { padding: 8px var(--gutter); background: var(--tint); border-bottom: 1px solid var(--line); }
+#navigation-notice { margin-bottom: 6px; }
 #scan-access-status:not(:empty) { margin-top: 4px; }
 .view-switch:has(#open-settings[aria-current]) + #scan-recommendation { display: none; }
 .workspace { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 16px var(--gutter); overflow-wrap: anywhere; }
@@ -49,7 +50,7 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .connection-problem { background: #fff5de; color: #704f16; border-radius: 8px; padding: 5px 9px 5px 12px; font-size: 13px; }
 .connection-problem button, .text-button { border-color: transparent; color: inherit; background: transparent; }
 .connection-problem button { text-decoration: underline; }
-.source-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.scan-actions, .source-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .turn-citations summary { color: var(--secondary); font-size: 12px; }
 #sources-panel > .source-actions { margin: 0 0 12px; }
 .source-actions, .source-editor-label { margin-top: 8px; }
@@ -100,7 +101,8 @@ dialog textarea { max-height: 35vh; }
 dialog .meta, dialog .status { margin-top: 6px; }
 .dialog-actions { justify-content: flex-end; margin-top: 16px; }
 body:not([data-private]) :is(#private-panel, #private-composer, #private-sources-empty),
-body[data-private] :is(#scan-recommendation, #context, #turns, #composer, #add-missing-source, #add-dialog),
+body[data-private] :is(#scan-recommendation:not(.context-changed), #scan-active-tab, #scan-access-status,
+  #context, #turns, #composer, #add-missing-source, #add-dialog),
 body[data-private] #sources-panel > :not(#private-sources-empty) { display: none; }
 body[data-private] #source-count { visibility: hidden; }
 #private-status:empty { margin: 0; }
