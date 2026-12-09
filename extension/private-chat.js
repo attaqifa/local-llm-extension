@@ -81,17 +81,17 @@ export function createPrivateChat(submit, stop) {
   window.addEventListener("pagehide", conceal);
   document.addEventListener("visibilitychange", conceal);
 
-  function reset(latest = "") {
+  function reset(latest = "", keepDraft = false) {
     conceal();
-    hiddenDraft = "";
+    if (!keepDraft) hiddenDraft = "";
     answer = latest;
     notice = "";
   }
 
-  function update(busy, checking, ready) {
+  function update(busy, checking, ready, needsNewContext) {
     const restoreFocus = !busy && document.activeElement === stopButton;
     input.disabled = busy;
-    sendButton.disabled = busy || checking || !ready;
+    sendButton.disabled = busy || checking || !ready || needsNewContext;
     sendButton.hidden = busy;
     stopButton.hidden = !busy;
     answerSection.hidden = busy || !answer;

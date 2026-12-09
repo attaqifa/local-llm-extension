@@ -50,6 +50,7 @@ export function createChat(onSubmit, cancelImage) {
   let modelReady = false;
   let visionReady = false;
   let running = null;
+  let needsNewContext = false;
   const privateChat = createPrivateChat(submit, () => cancel("Permintaan dihentikan.", true));
 
   function controls() {
@@ -58,11 +59,11 @@ export function createChat(onSubmit, cancelImage) {
     thinkingField.hidden = !modelReady || !canToggleThinking;
     thinking.disabled = Boolean(running || checking || !modelReady || !canToggleThinking);
     check.disabled = Boolean(!initialized || running || checking);
-    send.disabled = Boolean(running || checking || !modelReady);
+    send.disabled = Boolean(running || checking || !modelReady || needsNewContext);
     send.hidden = Boolean(running);
     stop.hidden = !running;
-    addMissingSource.hidden = sources.length > 0;
-    if (privateChat.enabled) privateChat.update(Boolean(running), Boolean(checking), modelReady);
+    addMissingSource.hidden = sources.length > 0 || needsNewContext;
+    if (privateChat.enabled) privateChat.update(Boolean(running), Boolean(checking), modelReady, needsNewContext);
   }
 
   function setStatus(text, issue) {
@@ -190,20 +191,27 @@ export function createChat(onSubmit, cancelImage) {
     controls();
   }
 
-  function reset() {
+  function requireNewContext() {
+    needsNewContext = true;
+    cancel("Dihentikan karena halaman berubah.", true);
+    controls();
+  }
+
+  function reset({ keepDraft = false } = {}) {
     cancel();
+    needsNewContext = false;
     history = [];
     privateHistory = [];
     lastNormalAnswer = "";
-    privateChat.reset();
+    privateChat.reset("", keepDraft);
     turns.replaceChildren();
-    prompt.value = "";
+    if (!keepDraft) prompt.value = "";
     controls();
   }
 
   async function submit() {
     const isPrivate = privateChat.enabled;
-    if (running || checking || !modelReady) return;
+    if (running || checking || !modelReady || needsNewContext) return;
     const question = (isPrivate ? privateChat.draft : prompt.value).trim();
     const modelName = model.value;
     const included = sources;
@@ -343,5 +351,8 @@ export function createChat(onSubmit, cancelImage) {
     controls();
   }
 
-  return { setSources, reset, prepareImage, transcribe, setPrivate, conceal: privateChat.conceal };
+  return {
+    setSources, requireNewContext, reset, prepareImage, transcribe, setPrivate, conceal: privateChat.conceal,
+    get needsNewContext() { return needsNewContext; },
+  };
 }

@@ -33,19 +33,27 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
   function publish() {
     const included = [];
     let remaining = SOURCE_LIMIT;
+    let partial = 0;
     let combinedTruncated = false;
     for (const item of items) {
       const value = item.text.trim();
       const text = limitText(value, remaining);
-      if (value.length > remaining) combinedTruncated = true;
+      const exceedsBudget = value.length > remaining;
+      combinedTruncated ||= exceedsBudget;
+      const usage = item.view.querySelector(".source-use");
+      usage.textContent = !text ? (value ? "Tidak dikirim karena batas tercapai" : "Tidak dikirim karena teks kosong")
+        : exceedsBudget ? "Dipotong agar muat dalam batas gabungan"
+          : item.truncated ? "Dikirim sebagian karena sumber dipotong" : "";
+      usage.hidden = !usage.textContent;
       if (!text) continue;
+      if (exceedsBudget || item.truncated) partial++;
       included.push({ label: item.label, text });
       remaining -= text.length;
     }
-    count.textContent = String(items.length);
+    count.textContent = included.length === items.length ? String(items.length) : `${included.length}/${items.length}`;
     empty.hidden = items.length > 0;
     limit.hidden = !combinedTruncated;
-    onChange(included);
+    onChange(included, { total: items.length, partial });
   }
 
   function updateRow(item) {
@@ -102,6 +110,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
       const value = limitText(editor.value);
       if (item.text === value) return;
       item.text = value;
+      item.truncated = false;
       updateRow(item);
       publish();
     });

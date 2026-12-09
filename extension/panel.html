@@ -14,7 +14,11 @@
       <button id="open-settings" type="button" aria-controls="settings-panel" data-open-settings>Pengaturan</button>
     </nav>
     <div id="scan-recommendation" hidden>
-      <button id="scan-active-tab" type="button" aria-describedby="scan-access-status">Pindai tab aktif</button>
+      <p id="navigation-notice" class="status" role="status" hidden></p>
+      <div class="scan-actions">
+        <button id="scan-active-tab" type="button" aria-describedby="scan-access-status">Pindai tab aktif</button>
+        <button id="restart-chat" type="button" hidden>Mulai tanpa tab</button>
+      </div>
       <p id="scan-access-status" class="status" role="status"></p>
     </div>
     <main class="workspace" id="workspace">
@@ -39,7 +43,7 @@
         </div>
         <p id="no-sources" class="meta">Belum ada sumber.</p>
         <p id="source-status" class="status" role="status" hidden></p>
-        <p id="source-limit" class="status" hidden>Batas gabungan 6.000 karakter mengikuti urutan sumber.</p>
+        <p id="source-limit" class="status" hidden>Batas gabungan 6.000 karakter. Gunakan Naik untuk mengirim sumber itu lebih dulu.</p>
         <div id="source-list"></div>
         <p id="private-sources-empty" class="meta">Tidak ada sumber untuk ditampilkan.</p>
       </section>
@@ -104,8 +108,12 @@
         <label class="screen-reader" for="prompt">Pesan untuk Ollama (opsional)</label>
         <textarea id="prompt" rows="2" maxlength="2000" placeholder="Tulis pesan atau langsung kirim…"></textarea>
         <div class="composer-footer">
+          <div id="composer-sources" hidden>
+            <p id="composer-source-status" class="status" role="status" aria-atomic="true"></p>
+            <button id="manage-sources" class="text-button" type="button" aria-controls="sources-panel">Atur sumber</button>
+          </div>
           <button id="stop" class="text-button" type="button" hidden>Hentikan</button>
-          <button id="send" class="primary" type="submit" disabled>Kirim</button>
+          <button id="send" class="primary" type="submit" aria-describedby="composer-source-status" disabled>Kirim</button>
         </div>
       </div>
     </form>
@@ -143,7 +151,10 @@
 
     <template id="source-template">
       <details class="source">
-        <summary><span class="source-label"></span> <span class="source-size meta"></span></summary>
+        <summary>
+          <span class="source-label"></span> <span class="source-size meta"></span>
+          <span class="source-use meta" hidden></span>
+        </summary>
         <label class="source-editor-label">Isi sumber</label>
         <textarea class="source-editor" rows="5" maxlength="6000"></textarea>
         <p class="source-truncated status" hidden>Sumber ini dipotong pada batas 6.000 karakter.</p>

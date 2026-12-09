@@ -64,10 +64,10 @@ async function mockOllama(context) {
 }
 
 // ---- Scenarios ------------------------------------------------------------
-async function addSource(page) {
+async function addSource(page, text = SAMPLE) {
   await page.click("#show-sources");
   await page.click("#add-source");
-  await page.fill("#source-text", SAMPLE);
+  await page.fill("#source-text", text);
   await page.click('#source-form button[type="submit"]');
   await page.waitForFunction(() => document.querySelector("#add-dialog")?.open === false);
 }
@@ -121,6 +121,73 @@ const scenarios = {
       await context.unroute(SCAN_FIXTURE);
     }
   },
+  "page-navigation": async (page) => {
+    const context = page.context();
+    const first = "Isi halaman pertama.";
+    const second = "Isi halaman kedua.";
+    const pages = `${SCAN_FIXTURE}/**`;
+    await context.route(pages, (route) => route.fulfill({
+      contentType: "text/html",
+      body: `<main>${route.request().url().endsWith("/first") ? first : second}</main>`,
+    }));
+    const tab = await context.newPage();
+    const scanButton = page.locator("#scan-active-tab");
+    const notice = page.locator("#navigation-notice");
+    const prompt = page.locator("#prompt");
+    const previousTurns = page.locator("#turns .turn");
+    let requests = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/chat")) requests++;
+    });
+    try {
+      await tab.goto(`${SCAN_FIXTURE}/first`);
+      await tab.bringToFront();
+      await scanButton.click();
+      await page.waitForFunction(() => document.querySelector("#source-count").textContent === "1");
+      await addSource(page, "Catatan halaman pertama.");
+      await page.click("#show-chat");
+      await prompt.fill("Ringkas halaman pertama.");
+      const oldMessages = await sendChat(page, () => page.click("#send"));
+      assert.match(oldMessages.at(-1).content, new RegExp(first));
+
+      await prompt.fill("Ringkas halaman ini.");
+      await tab.goto(`${SCAN_FIXTURE}/second`);
+      await notice.getByText("Halaman berubah.", { exact: false }).waitFor();
+      assert.equal(await previousTurns.count(), 1);
+      assert.equal(await page.locator("#send").isDisabled(), true);
+      assert.equal(await page.locator("#composer-sources").isVisible(), false);
+      await prompt.press("Enter");
+      assert.equal(requests, 1);
+
+      await scanButton.click();
+      await notice.waitFor({ state: "hidden" });
+      assert.equal(await previousTurns.count(), 0);
+      assert.equal(await prompt.inputValue(), "Ringkas halaman ini.");
+      const messages = await sendChat(page, () => page.click("#send"));
+      assert.equal(messages.length, 2);
+      assert.match(messages.at(-1).content, new RegExp(second));
+      assert.equal(messages.at(-1).content.includes("halaman pertama"), false);
+
+      await page.bringToFront();
+      await page.keyboard.press("Alt+Shift+P");
+      const privateInput = page.locator("#private-input");
+      await privateInput.fill("Percakapan berikutnya.");
+      await tab.goto(`${SCAN_FIXTURE}/first`);
+      await notice.getByText("Konteks berubah.", { exact: false }).waitFor();
+      assert.equal(await scanButton.isVisible(), false);
+      assert.equal(await page.locator("#private-send").isDisabled(), true);
+      await page.locator("#restart-chat").click();
+      await notice.waitFor({ state: "hidden" });
+      await privateInput.click();
+      assert.equal(await privateInput.inputValue(), "Percakapan berikutnya.");
+      const withoutTab = await sendChat(page, () => page.click("#private-send"), "#private-show-answer");
+      assert.equal(withoutTab.length, 2);
+      assert.equal(withoutTab.at(-1).content, "Percakapan berikutnya.");
+    } finally {
+      await page.evaluate(() => chrome.storage.local.set({ privateMode: false }));
+      await context.unroute(pages);
+    }
+  },
   "add-dialog": async (page) => {
     await page.click("#show-sources");
     await page.click("#add-source");
@@ -137,6 +204,34 @@ const scenarios = {
     await page.fill("#prompt", "Apa itu fotosintesis?");
     const messages = await sendChat(page, () => page.click("#send"));
     assert.match(messages.at(-1).content, /^Apa itu fotosintesis\?/);
+  },
+  "source-budget": async (page) => {
+    const longText = "a".repeat(6000);
+    const note = "Catatan penting";
+    await addSource(page, longText);
+    await addSource(page, note);
+    const first = page.locator(".source").filter({ hasText: "Catatan 1" });
+    const second = page.locator(".source").filter({ hasText: "Catatan 2" });
+    const summary = page.locator("#composer-source-status");
+    assert.equal(await second.locator(".source-use").innerText(), "Tidak dikirim karena batas tercapai");
+    assert.equal(await second.evaluate((row) => row.open), false);
+
+    await page.click("#show-chat");
+    assert.equal(await page.locator("#source-count").innerText(), "1/2");
+    assert.equal(await summary.innerText(), "1 dari 2 sumber akan dikirim");
+    const extractSources = (messages) => JSON.parse(messages.at(-1).content.split("\n\nData sumber (JSON): ")[1]);
+    const before = extractSources(await sendChat(page, () => page.click("#send")));
+    assert.deepEqual(before.map(({ text }) => text), [longText]);
+
+    await page.locator("#manage-sources").press("Enter");
+    assert.equal(await page.locator(":focus").getAttribute("id"), "add-source");
+    await second.locator("summary").click();
+    await second.locator(".source-up").click();
+    assert.equal(await first.locator(".source-use").innerText(), "Dipotong agar muat dalam batas gabungan");
+    await page.click("#show-chat");
+    assert.equal(await summary.innerText(), "2 dari 2 sumber akan dikirim · 1 dipotong");
+    const after = extractSources(await sendChat(page, () => page.click("#send")));
+    assert.deepEqual(after.map(({ text }) => text), [note, longText.slice(0, 6000 - note.length)]);
   },
   "blank-with-source": async (page) => {
     await addSource(page);

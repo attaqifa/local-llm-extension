@@ -10,6 +10,8 @@ const tabDomain = document.querySelector("#tab-domain");
 const status = document.querySelector("#status");
 const scanRecommendation = document.querySelector("#scan-recommendation");
 const scanActiveTabButton = document.querySelector("#scan-active-tab");
+const navigationNotice = document.querySelector("#navigation-notice");
+const restartChatButton = document.querySelector("#restart-chat");
 const scanAccessStatus = document.querySelector("#scan-access-status");
 const imageStatus = document.querySelector("#image-status");
 const workspace = document.querySelector("#workspace");
@@ -18,6 +20,8 @@ const sourceToggle = document.querySelector("#show-sources");
 const chatToggle = document.querySelector("#show-chat");
 const settingsButton = document.querySelector("#open-settings");
 const composers = document.querySelectorAll(".composer");
+const composerSources = document.querySelector("#composer-sources");
+const composerSourceStatus = document.querySelector("#composer-source-status");
 const context = document.querySelector("#context");
 const rescanButton = document.querySelector("#rescan");
 const displaySettings = document.querySelector("#display-settings");
@@ -53,7 +57,13 @@ const chat = createChat(() => {
   cancelImage();
   showView("conversation");
 }, cancelImage);
-const sources = createSourceList(chat.setSources, () => showView("sources"), readLocalImage);
+const sources = createSourceList((included, { total, partial }) => {
+  chat.setSources(included);
+  composerSources.hidden = chat.needsNewContext || total === 0;
+  const summary = total ? `${included.length} dari ${total} sumber akan dikirim` : "";
+  const message = partial ? `${summary} · ${partial} dipotong` : summary;
+  if (composerSourceStatus.textContent !== message) composerSourceStatus.textContent = message;
+}, () => showView("sources"), readLocalImage);
 
 function setPrivacy(enabled) {
   const changed = enabled !== document.body.hasAttribute("data-private");
@@ -66,6 +76,7 @@ function setPrivacy(enabled) {
       if (document.querySelector("#add-dialog").open) document.querySelector("#cancel-source").click();
     }
     chat.setPrivate(enabled);
+    render();
   }
 }
 
@@ -110,8 +121,6 @@ const messages = {
   interrupted: "Pemindaian terhenti. Klik Pindai ulang untuk melanjutkan.",
   blocked: "Halaman ini tidak bisa dibaca. Gunakan Tambah sumber untuk memasukkan teks sendiri.",
   lost: "Akses ke halaman berakhir.",
-  loading: "Menunggu halaman baru…",
-  navigated: "Halaman berubah. Klik Pindai tab aktif untuk membaca halaman baru.",
   removed: "Tab sumber sudah ditutup atau dipindahkan. Buka ekstensi di tab yang ingin dibaca.",
 };
 
@@ -191,23 +200,36 @@ async function scanImage(current) {
 
 function render() {
   const canRead = Boolean(source?.documentId);
-  const recommendActiveTab = Number.isInteger(activeTabId) && (!canRead || activeTabId !== source.tabId);
-  scanRecommendation.hidden = !recommendActiveTab;
+  const needsNewContext = chat.needsNewContext;
+  const reading = source?.status === "reading";
+  const recommendActiveTab = Number.isInteger(activeTabId) &&
+    (!canRead || activeTabId !== source.tabId || (needsNewContext && !reading));
+  scanRecommendation.hidden = !recommendActiveTab && !needsNewContext;
+  scanRecommendation.classList.toggle("context-changed", needsNewContext);
+  scanActiveTabButton.hidden = !recommendActiveTab;
+  restartChatButton.hidden = !needsNewContext;
+  composerSources.hidden = needsNewContext || !composerSourceStatus.textContent;
+  restartChatButton.textContent = privacyToggle.checked ? "Percakapan baru" : "Mulai tanpa tab";
+  navigationNotice.hidden = !needsNewContext;
+  let notice = "Halaman berubah. Jawaban sebelumnya berasal dari sesi lama.";
+  if (privacyToggle.checked) notice = "Konteks berubah. Mulai percakapan baru untuk melanjutkan.";
+  else if (reading) notice = "Membaca halaman baru. Jawaban sebelumnya berasal dari sesi lama.";
+  if (navigationNotice.textContent !== notice) navigationNotice.textContent = notice;
   rescanButton.hidden = !canRead;
-  rescanButton.disabled = source?.status === "reading";
+  rescanButton.disabled = reading;
 
   tabTitle.textContent = source?.title ?? "Halaman aktif";
   tabTitle.title = tabTitle.textContent;
-  document.querySelector("#page-context").hidden = !source;
+  document.querySelector("#page-context").hidden = !source || needsNewContext;
   tabDomain.textContent = source?.hostname ?? "";
   tabDomain.hidden = !source?.hostname;
 
-  let message = messages[source?.status ?? "idle"];
+  let message = messages[source?.status ?? "idle"] ?? "";
   if (source?.away && source.status !== "removed") {
     message += " Sumber dari tab sebelumnya.";
   }
   if (status.textContent !== message) status.textContent = message;
-  status.hidden = !source && recommendActiveTab;
+  status.hidden = needsNewContext || (!source && recommendActiveTab);
   status.classList.toggle("screen-reader", source?.status === "ready" && !source.away);
 }
 
@@ -217,7 +239,8 @@ function invalidate(reason) {
   source.documentId = null;
   source.result = null;
   source.status = reason;
-  if (reason === "loading" || reason === "removed") chat.reset();
+  if (reason === "navigated") chat.requireNewContext();
+  if (reason === "removed" && !chat.needsNewContext) chat.reset();
   sources.page("");
   sources.clearImage();
   render();
@@ -262,6 +285,11 @@ async function scan(automatic = false) {
     }
 
     const { text, truncated, selected } = frame.result;
+    if (chat.needsNewContext) {
+      chat.reset({ keepDraft: true });
+      sources.reset();
+      showView("conversation");
+    }
     current.result = frame.result;
     current.status = text ? "ready" : "empty";
     const label = selected ? "Teks yang dipilih" : "Teks halaman";
@@ -288,7 +316,8 @@ function resetSidebarScan() {
 
 scanActiveTabButton.addEventListener("click", async () => {
   const tabId = activeTabId;
-  if (!Number.isInteger(tabId) || (source?.documentId && tabId === source.tabId) || sidebarScan) return;
+  if (!Number.isInteger(tabId) || sidebarScan ||
+      (source?.documentId && tabId === source.tabId && !chat.needsNewContext)) return;
   const job = Symbol();
   sidebarScan = job;
   scanActiveTabButton.disabled = true;
@@ -333,7 +362,7 @@ function beginLaunch(launch, fromStorage = true) {
   const sameDocument = launch.documentId && launch.documentId === source?.documentId && launch.tabId === source.tabId;
   chat.conceal();
   cancelImage();
-  if (source && !sameDocument) {
+  if (source && !sameDocument && !chat.needsNewContext) {
     chat.reset();
     sources.reset();
     showView("conversation");
@@ -401,6 +430,20 @@ chrome.tabs.onReplaced.addListener((added, removed) => {
 });
 sourceToggle.addEventListener("click", () => showView("sources"));
 chatToggle.addEventListener("click", () => showView("conversation"));
+restartChatButton.addEventListener("click", () => {
+  ++scanId;
+  cancelImage();
+  resetSidebarScan();
+  source = null;
+  chat.reset({ keepDraft: true });
+  showView("conversation");
+  render();
+  document.querySelector(privacyToggle.checked ? "#private-input" : "#prompt").focus();
+});
+document.querySelector("#manage-sources").addEventListener("click", () => {
+  showView("sources");
+  document.querySelector("#add-source").focus();
+});
 rescanButton.addEventListener("click", () => {
   source.skipImage = false;
   void scan();
