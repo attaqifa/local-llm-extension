@@ -1,28 +1,28 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <meta charset="utf-8">
-  <title>Uji Baca Halaman</title>
+  <title>Local Page Chat test page</title>
   <style>
     body { font: 16px/1.5 system-ui, sans-serif; margin: 24px; }
     label { display: block; }
     .below-fold { margin-top: 1600px; }
     .hidden { visibility: hidden; }
   </style>
-  <nav>Navigasi jangan terbaca</nav>
-  <p>Pengantar di luar teks utama.</p>
+  <nav>Navigation text to exclude</nav>
+  <p>Introduction outside the main content.</p>
   <main>
-    <h1>Uji bacaan</h1>
-    <p id="selectable">Kota Bogor berada di Jawa Barat.</p>
-    <h2>Soal pilihan ganda</h2>
+    <h1>Reading test</h1>
+    <p id="selectable">Bogor is a city in West Java.</p>
+    <h2>Multiple-choice question</h2>
     <p></p>
     <ol type="A">
       <li></li>
       <li></li>
     </ol>
     <fieldset>
-      <legend>Soal pilihan ganda
-Sebuah database menggunakan MVCC. Setiap key memiliki versi awal 0. Saat mulai, transaksi membaca versi terakhir yang sudah berhasil commit. Saat mencoba commit, transaksi otomatis abort jika transaksi lain sudah menulis key yang sama setelah waktu mulainya. Jika berhasil commit, transaksi menulis ID-nya sebagai versi baru.
-Transaksi	Mulai	Coba commit	Key dibaca	Key ditulis	Biaya penolakan
+      <legend>Multiple-choice question
+A database uses MVCC. Each key starts at version 0. When a transaction starts, it reads the latest committed version. When it tries to commit, it aborts if another transaction wrote the same key after it started. If it commits, it writes its ID as the new version.
+Transaction	Start	Commit attempt	Keys read	Key written	Rejection cost
 T1	1	10	b, c	a	4
 T2	2	12	a, d	b	6
 T3	3	14	b, e	c	3
@@ -34,35 +34,35 @@ T8	19	26	a, b, d	c	4
 T9	15	28	a, d, f	a	6
 
 
-Kamu boleh menolak transaksi sebelum eksekusi. Setelah memilih transaksi yang ditolak, jalankan ulang jadwal dari keadaan awal. Biaya hanya dikenakan pada transaksi yang sengaja ditolak.
+You can reject transactions before execution. After choosing which transactions to reject, rerun the schedule from its initial state. Only the transactions you explicitly reject incur a cost.
 
-Bentuk graf dari transaksi yang berhasil commit. Untuk setiap key, urutkan versi berdasarkan waktu commit, dengan versi awal di depan. Gambar sisi dari penulis ke pembaca versinya, dari penulis ke penulis versi berikutnya, dan dari pembaca ke penulis versi berikutnya setelah versi yang dibaca. Versi awal tidak punya simpul penulis. Abaikan sisi ke diri sendiri.
+Build a graph from the transactions that commit. For each key, put the initial version first, then sort the other versions by commit time. Add edges from each writer to the readers of its version, from each writer to the writer of the next version, and from each reader to the writer of the version after the one it read. The initial version has no writer node. Ignore self-loops.
 
-Pilihan mana yang menghasilkan graf asiklik dengan biaya minimum dan menunjukkan urutan topologis yang valid?
+Which option produces an acyclic graph at the lowest cost and gives a valid topological order?
 
-A. Tolak T1, T5, T6 dengan biaya 10. Urutan T2 → T4 → T3 → T8 → T7.
-B. Tolak T2, T5, T7 dengan biaya 11. Urutan T4 → T1 → T6 → T3 → T8 → T9.
-C. Tolak T2, T5, T6 dengan biaya 12. Urutan T4 → T1 → T3 → T8 → T7.
-D. Tolak T1, T4, T6 dengan biaya 13. Urutan T3 → T2 → T8 → T7 → T5.
-E. Tolak T1, T4, T6, T7 dengan biaya 16. Urutan T3 → T2 → T5 → T8 → T9.</legend>
-      <label><input type="radio" name="jawaban" value="nilai-internal-a"> </label>
-      <label><input type="radio" name="jawaban" value="nilai-internal-b"></label>
+A. Reject T1, T5, T6 at a cost of 10. Order T2 → T4 → T3 → T8 → T7.
+B. Reject T2, T5, T7 at a cost of 11. Order T4 → T1 → T6 → T3 → T8 → T9.
+C. Reject T2, T5, T6 at a cost of 12. Order T4 → T1 → T3 → T8 → T7.
+D. Reject T1, T4, T6 at a cost of 13. Order T3 → T2 → T8 → T7 → T5.
+E. Reject T1, T4, T6, T7 at a cost of 16. Order T3 → T2 → T5 → T8 → T9.</legend>
+      <label><input type="radio" name="answer" value="internal-value-a"> </label>
+      <label><input type="radio" name="answer" value="internal-value-b"></label>
     </fieldset>
     <table>
-      <tr><th>Nama</th><th>Nilai</th></tr>
+      <tr><th>Name</th><th>Score</th></tr>
       <tr><td>Sari</td><td>90</td></tr>
     </table>
-    <label>Catatan <input id="note" value="Isi input rahasia"></label>
-    <label>Masukan <textarea>Isi textarea rahasia</textarea></label>
-    <div contenteditable="true">Isi editor rahasia</div>
-    <p hidden>Tersembunyi dengan atribut</p>
-    <p class="hidden">Tersembunyi dengan CSS</p>
-    <details><summary>Bagian yang dapat dibuka</summary>Isi bagian tertutup</details>
+    <label>Note <input id="note" value="Private input value"></label>
+    <label>Feedback <textarea>Private textarea value</textarea></label>
+    <div contenteditable="true">Private editor text</div>
+    <p hidden>Hidden by an attribute</p>
+    <p class="hidden">Hidden by CSS</p>
+    <details><summary>Expandable section</summary>Text inside the collapsed section</details>
     <figure>
-      <img src="../extension/icons/page-48.png" alt="Contoh gambar dokumen" width="48" height="48">
-      <figcaption>Gambar 1. Contoh gambar dokumen.</figcaption>
+      <img src="../extension/icons/page-48.png" alt="Sample document image" width="48" height="48">
+      <figcaption>Figure 1. Sample document image.</figcaption>
     </figure>
-    <p class="below-fold">Paragraf jauh di bawah layar.</p>
+    <p class="below-fold">Paragraph far below the viewport.</p>
   </main>
-  <footer>Footer jangan terbaca</footer>
+  <footer>Footer text to exclude</footer>
 </html>

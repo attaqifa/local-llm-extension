@@ -15,20 +15,20 @@ export function encodeCrop(image, left, top, width, height) {
 }
 
 export async function encodeLocalImage(file, signal) {
-  if (file.size > MAX_FILE_BYTES) throw new Error("Pilih gambar dengan ukuran maksimal 20 MB.");
+  if (file.size > MAX_FILE_BYTES) throw new Error("Choose an image up to 20 MB.");
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   signal.throwIfAborted();
   const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => header[index] === byte);
   const jpeg = header[0] === 255 && header[1] === 216 && header[2] === 255;
   const webp = String.fromCharCode(...header.slice(0, 4)) === "RIFF" &&
     String.fromCharCode(...header.slice(8)) === "WEBP";
-  if (!png && !jpeg && !webp) throw new Error("Pilih gambar PNG, JPEG, atau WebP yang valid.");
+  if (!png && !jpeg && !webp) throw new Error("Choose a valid PNG, JPEG, or WebP image.");
 
   let bitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error("Gambar tidak bisa dibuka. Coba screenshot atau file lain.");
+    throw new Error("Couldn't open the image. Try another screenshot or file.");
   }
   try {
     signal.throwIfAborted();

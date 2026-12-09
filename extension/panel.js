@@ -60,8 +60,8 @@ const chat = createChat(() => {
 const sources = createSourceList((included, { total, partial }) => {
   chat.setSources(included);
   composerSources.hidden = chat.needsNewContext || total === 0;
-  const summary = total ? `${included.length} dari ${total} sumber akan dikirim` : "";
-  const message = partial ? `${summary} · ${partial} dipotong` : summary;
+  const summary = total ? `${included.length} of ${total} ${total === 1 ? "source" : "sources"} will be sent` : "";
+  const message = partial ? `${summary} · ${partial} shortened` : summary;
   if (composerSourceStatus.textContent !== message) composerSourceStatus.textContent = message;
 }, () => showView("sources"), readLocalImage);
 
@@ -87,7 +87,7 @@ async function savePrivacy(enabled) {
   try {
     await chrome.storage.local.set({ privateMode: enabled });
   } catch {
-    privacyStatus.textContent = "Pilihan berlaku di panel ini saja. Gagal menyimpan pengaturan.";
+    privacyStatus.textContent = "Couldn't save the setting. It applies only to this panel.";
     privacyStatus.hidden = false;
   } finally {
     privacyToggle.disabled = false;
@@ -114,14 +114,14 @@ chrome.storage.local.get("privateMode").then(({ privateMode }) => {
 }).catch(() => setPrivacy(true)).finally(() => { document.body.hidden = false; });
 
 const messages = {
-  idle: "Buka Baca Halaman dari tab yang ingin dibaca.",
-  reading: "Membaca halaman…",
-  ready: "Teks siap.",
-  empty: "Tidak ada teks halaman yang dapat dibaca.",
-  interrupted: "Pemindaian terhenti. Klik Pindai ulang untuk melanjutkan.",
-  blocked: "Halaman ini tidak bisa dibaca. Gunakan Tambah sumber untuk memasukkan teks sendiri.",
-  lost: "Akses ke halaman berakhir.",
-  removed: "Tab sumber sudah ditutup atau dipindahkan. Buka ekstensi di tab yang ingin dibaca.",
+  idle: "Open Local Page Chat from the tab you want to read.",
+  reading: "Reading page…",
+  ready: "Page text is ready.",
+  empty: "No readable text on this page.",
+  interrupted: "Scan interrupted. Select Rescan to continue.",
+  blocked: "Can't read this page. Select Add source to enter text manually.",
+  lost: "Access to the page ended.",
+  removed: "The source tab closed or moved. Open the extension from the tab you want to read.",
 };
 
 let windowId;
@@ -146,14 +146,14 @@ function cancelImage() {
 
 async function prepareManualImage(signal) {
   if (!await chat.prepareImage(signal)) {
-    throw new Error("Tunggu jawaban selesai atau hentikan permintaannya sebelum membaca gambar.");
+    throw new Error("Wait for the answer or stop the request before reading an image.");
   }
 }
 
 async function readImageContent(image, signal) {
   const text = await chat.transcribe(image, signal);
   signal.throwIfAborted();
-  if (!text) throw new Error("Model tidak mengirim hasil pembacaan gambar.");
+  if (!text) throw new Error("The model returned no image transcription.");
   return text;
 }
 
@@ -175,7 +175,7 @@ async function scanImage(current) {
   imageScan = job;
   try {
     const result = await capturePageImage(current, job.signal, async () => {
-      showImageStatus("Memindai gambar…");
+      showImageStatus("Scanning image…");
       return chat.prepareImage(job.signal);
     });
     if (!result) {
@@ -185,14 +185,14 @@ async function scanImage(current) {
     const text = await chat.transcribe(result.image, job.signal);
     job.signal.throwIfAborted();
     if (!text) {
-      showImageStatus("Model tidak mengirim hasil pembacaan gambar.");
+      showImageStatus("The model returned no image transcription.");
       return;
     }
     sources.addImage(result.label, text);
     current.imageReady = true;
     showImageStatus();
   } catch (error) {
-    if (!job.signal.aborted) showImageStatus(error.message || "Gambar tidak bisa dibaca.");
+    if (!job.signal.aborted) showImageStatus(error.message || "Couldn't read the image.");
   } finally {
     if (imageScan === job) imageScan = null;
   }
@@ -209,16 +209,16 @@ function render() {
   scanActiveTabButton.hidden = !recommendActiveTab;
   restartChatButton.hidden = !needsNewContext;
   composerSources.hidden = needsNewContext || !composerSourceStatus.textContent;
-  restartChatButton.textContent = privacyToggle.checked ? "Percakapan baru" : "Mulai tanpa tab";
+  restartChatButton.textContent = privacyToggle.checked ? "New chat" : "Start without a tab";
   navigationNotice.hidden = !needsNewContext;
-  let notice = "Halaman berubah. Jawaban sebelumnya berasal dari sesi lama.";
-  if (privacyToggle.checked) notice = "Konteks berubah. Mulai percakapan baru untuk melanjutkan.";
-  else if (reading) notice = "Membaca halaman baru. Jawaban sebelumnya berasal dari sesi lama.";
+  let notice = "The page changed. Earlier answers are from the previous session.";
+  if (privacyToggle.checked) notice = "The context changed. Start a new chat to continue.";
+  else if (reading) notice = "Reading the new page. Earlier answers are from the previous session.";
   if (navigationNotice.textContent !== notice) navigationNotice.textContent = notice;
   rescanButton.hidden = !canRead;
   rescanButton.disabled = reading;
 
-  tabTitle.textContent = source?.title ?? "Halaman aktif";
+  tabTitle.textContent = source?.title ?? "Active page";
   tabTitle.title = tabTitle.textContent;
   document.querySelector("#page-context").hidden = !source || needsNewContext;
   tabDomain.textContent = source?.hostname ?? "";
@@ -226,7 +226,7 @@ function render() {
 
   let message = messages[source?.status ?? "idle"] ?? "";
   if (source?.away && source.status !== "removed") {
-    message += " Sumber dari tab sebelumnya.";
+    message += " Sources are from the previous tab.";
   }
   if (status.textContent !== message) status.textContent = message;
   status.hidden = needsNewContext || (!source && recommendActiveTab);
@@ -260,7 +260,7 @@ async function scan(automatic = false) {
       return;
     }
     current.away = !tab.active;
-    current.title = tab.title || "Tab sumber";
+    current.title = tab.title || "Source tab";
     current.hostname = tab.url && /^https?:\/\//.test(tab.url) ? new URL(tab.url).hostname : "";
     if (!current.documentId) {
       invalidate("blocked");
@@ -292,7 +292,7 @@ async function scan(automatic = false) {
     }
     current.result = frame.result;
     current.status = text ? "ready" : "empty";
-    const label = selected ? "Teks yang dipilih" : "Teks halaman";
+    const label = selected ? "Selected text" : "Page text";
     sources.page(label + " — " + current.title.slice(0, 130), text, truncated);
     if (selected) {
       cancelImage();
@@ -310,7 +310,7 @@ function resetSidebarScan() {
   sidebarScan = null;
   sidebarNeedsAccess = false;
   scanActiveTabButton.disabled = false;
-  scanActiveTabButton.textContent = "Pindai tab aktif";
+  scanActiveTabButton.textContent = "Scan active tab";
   scanAccessStatus.textContent = "";
 }
 
@@ -324,7 +324,7 @@ scanActiveTabButton.addEventListener("click", async () => {
   const isCurrent = () => sidebarScan === job && !privacyToggle.checked;
   try {
     if (sidebarNeedsAccess && !await chrome.permissions.request(sidebarScanPermission)) {
-      if (isCurrent()) scanAccessStatus.textContent = "Akses ditolak. Kamu juga bisa memindai lewat ikon Baca Halaman atau Alt+Shift+G.";
+      if (isCurrent()) scanAccessStatus.textContent = "Access denied. To scan, click the Local Page Chat icon or press Alt+Shift+G.";
       return;
     }
     if (!isCurrent()) return;
@@ -342,12 +342,12 @@ scanActiveTabButton.addEventListener("click", async () => {
     ]);
     if (!isCurrent()) return;
     sidebarNeedsAccess = !tab.url && !hasAccess;
-    scanActiveTabButton.textContent = sidebarNeedsAccess ? "Izinkan akses situs" : "Pindai tab aktif";
+    scanActiveTabButton.textContent = sidebarNeedsAccess ? "Allow site access" : "Scan active tab";
     scanAccessStatus.textContent = sidebarNeedsAccess
-      ? "Chrome akan meminta izin membaca semua situs agar pemindaian bisa dimulai dari sidebar."
-      : "Halaman ini tidak bisa dibaca. Gunakan Tambah sumber untuk memasukkan teks sendiri.";
+      ? "Your browser will ask for permission to read all sites so you can scan from the sidebar."
+      : messages.blocked;
   } catch {
-    if (isCurrent()) scanAccessStatus.textContent = "Pemindaian tidak dapat dimulai. Coba lagi.";
+    if (isCurrent()) scanAccessStatus.textContent = "Couldn't start the scan. Try again.";
   } finally {
     if (sidebarScan === job) {
       sidebarScan = null;
@@ -369,7 +369,7 @@ function beginLaunch(launch, fromStorage = true) {
   }
   source = {
     ...launch,
-    title: sameDocument ? source.title : "Tab aktif",
+    title: sameDocument ? source.title : "Active tab",
     hostname: sameDocument ? source.hostname : "",
     away: false,
     status: "reading",

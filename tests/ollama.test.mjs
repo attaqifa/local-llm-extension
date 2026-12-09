@@ -5,7 +5,7 @@ import { listChatModels, listLocalModels, streamChat } from "../extension/ollama
 const origin = "http://127.0.0.1:11434";
 const model = "gemma4:e4b";
 const signal = () => new AbortController().signal;
-const input = [{ role: "user", content: "Kutipan halaman" }];
+const input = [{ role: "user", content: "Page excerpt" }];
 const details = { capabilities: ["completion", "thinking"], thinking: { values: [false, true] } };
 
 function chatResponse(lines) {

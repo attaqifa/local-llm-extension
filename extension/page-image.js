@@ -74,7 +74,7 @@ async function cropViewport(dataUrl, layout, bounds) {
   const scaleX = image.naturalWidth / layout.width;
   const scaleY = image.naturalHeight / layout.height;
   if (!scaleX || !scaleY || Math.abs(scaleX / scaleY - 1) > 0.03) {
-    throw new Error("Ukuran tangkapan berubah. Coba ambil gambar lagi.");
+    throw new Error("The capture size changed. Try capturing the image again.");
   }
   const width = (right - left) * scaleX;
   const height = (bottom - top) * scaleY;
@@ -104,5 +104,5 @@ export async function capturePageImage(tab, signal, onCandidate) {
       before = ready;
     }
   }
-  throw new Error("Tampilan halaman berubah. Klik Pindai ulang untuk mencoba lagi.");
+  throw new Error("The page layout changed. Select Rescan to try again.");
 }

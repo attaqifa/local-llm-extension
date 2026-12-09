@@ -19,7 +19,7 @@ export function createPrivateChat(submit, stop) {
     preview.hidden = true;
     preview.textContent = "";
     answerButton.setAttribute("aria-expanded", "false");
-    answerButton.textContent = "Lihat jawaban";
+    answerButton.textContent = "Show answer";
   }
 
   function hideDraft() {
@@ -42,7 +42,7 @@ export function createPrivateChat(submit, stop) {
     preview.textContent = answer;
     preview.hidden = false;
     answerButton.setAttribute("aria-expanded", "true");
-    answerButton.textContent = "Tutup jawaban";
+    answerButton.textContent = "Hide answer";
     previewTimer = setTimeout(hideAnswer, ANSWER_PREVIEW_MS);
   });
 
@@ -95,8 +95,8 @@ export function createPrivateChat(submit, stop) {
     sendButton.hidden = busy;
     stopButton.hidden = !busy;
     answerSection.hidden = busy || !answer;
-    if (busy) status.textContent = "Menyiapkan jawaban…";
-    else if (checking) status.textContent = "Memeriksa Ollama…";
+    if (busy) status.textContent = "Preparing an answer…";
+    else if (checking) status.textContent = "Checking Ollama…";
     else if (notice) status.textContent = notice;
     else status.textContent = "";
     if (restoreFocus) (answer ? answerButton : sendButton).focus();

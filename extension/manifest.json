@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Baca Halaman",
-  "description": "Baca dan olah teks di panel samping dengan Ollama lokal.",
+  "name": "Local Page Chat",
+  "description": "Summarize web pages, ask questions, and read images in your browser sidebar with Ollama running locally.",
   "version": "0.2.0",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
@@ -12,7 +12,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Baca Halaman (Alt+Shift+G)"
+    "default_title": "Local Page Chat (Alt+Shift+G)"
   },
   "icons": {
     "16": "icons/page-16.png",
