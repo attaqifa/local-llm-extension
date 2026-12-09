@@ -1,1 +1,1 @@
-# bikin branch jika memang perlu dan merge jika selesai, jangan pakai nama anda. tanya jika ememang ada gangguan juga pertanyaan agar output sesuai
+# bikin branch jika memang perlu commit push pr ketika sudah acc sekalian bila perlu karena kerja paralel kadang, jangan pakai nama anda. tanya jika ememang ada gangguan juga pertanyaan agar output sesuai

@@ -24,7 +24,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
   const cancelButton = document.querySelector("#cancel-source");
   const addStatus = document.querySelector("#add-status");
   const addButton = form.querySelector('[type="submit"]');
-  const formatter = new Intl.NumberFormat("id-ID");
+  const formatter = new Intl.NumberFormat("en-US");
   const items = [];
   let nextId = 0;
   let pastedImage = null;
@@ -41,9 +41,9 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
       const exceedsBudget = value.length > remaining;
       combinedTruncated ||= exceedsBudget;
       const usage = item.view.querySelector(".source-use");
-      usage.textContent = !text ? (value ? "Tidak dikirim karena batas tercapai" : "Tidak dikirim karena teks kosong")
-        : exceedsBudget ? "Dipotong agar muat dalam batas gabungan"
-          : item.truncated ? "Dikirim sebagian karena sumber dipotong" : "";
+      usage.textContent = !text ? (value ? "Skipped because the limit was reached" : "Skipped because the source is empty")
+        : exceedsBudget ? "Shortened to fit the combined limit"
+          : item.truncated ? "Only part of this source will be sent" : "";
       usage.hidden = !usage.textContent;
       if (!text) continue;
       if (exceedsBudget || item.truncated) partial++;
@@ -58,10 +58,14 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
 
   function updateRow(item) {
     item.view.querySelector(".source-label").textContent = item.label;
-    item.view.querySelector(".source-size").textContent = formatter.format(item.text.length) + " karakter";
+    const length = item.text.length;
+    item.view.querySelector(".source-size").textContent = formatter.format(length) + (length === 1 ? " character" : " characters");
     item.view.querySelector(".source-truncated").hidden = !item.truncated;
-    for (const [action, label] of [["up", "Naikkan"], ["down", "Turunkan"], ["copy", "Salin"], ["remove", "Hapus"]]) {
-      item.view.querySelector(".source-" + action).setAttribute("aria-label", label + " " + item.label);
+    for (const [action, label] of [
+      ["up", `Move up ${item.label}`], ["down", `Move down ${item.label}`],
+      ["copy", `Copy ${item.label}`], ["remove", `Remove ${item.label}`],
+    ]) {
+      item.view.querySelector(".source-" + action).setAttribute("aria-label", label);
     }
   }
 
@@ -123,9 +127,9 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
     view.querySelector(".source-copy").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(item.text);
-        if (items.includes(item)) tell("Sumber disalin.");
+        if (items.includes(item)) tell("Source copied.");
       } catch {
-        if (items.includes(item)) tell("Pilih teks di editor lalu salin dengan Ctrl+C.");
+        if (items.includes(item)) tell("Select the source text and press Ctrl+C to copy it.");
       }
     });
 
@@ -167,7 +171,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
     }
     const file = fileInput.files[0];
     addButton.textContent = pastedImage || isImageFile(file)
-      ? "Baca gambar" : file ? "Tambahkan file" : "Tambahkan teks";
+      ? "Read image" : file ? "Add file" : "Add text";
   }
 
   function discardDraft() {
@@ -203,7 +207,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
     reading = job;
     updateDraft();
     cancelButton.focus();
-    addStatus.textContent = "Membaca gambar…";
+    addStatus.textContent = "Reading image…";
     addStatus.hidden = false;
     try {
       const text = await readLocalImage(file, job);
@@ -213,7 +217,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
       finishAdd(addManualImage(label, text));
     } catch (error) {
       if (reading !== job || !dialog.open) return;
-      addStatus.textContent = job.signal.aborted ? "Pembacaan gambar dihentikan." : error.message;
+      addStatus.textContent = job.signal.aborted ? "Image reading stopped." : error.message;
     } finally {
       if (reading === job) {
         reading = null;
@@ -258,12 +262,12 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
       await addLocalImage(file, pastedImage ? "Screenshot" : file.name);
       return;
     }
-    const label = file?.name || "Catatan " + (nextId + 1);
+    const label = file?.name || "Note " + (nextId + 1);
     let value = textInput.value;
     let fileTooLarge = false;
     if (file) {
       if (!/\.(txt|md|markdown)$/i.test(file.name)) {
-        addStatus.textContent = "Pilih file TXT, Markdown, PNG, JPEG, atau WebP.";
+        addStatus.textContent = "Choose a TXT, Markdown, PNG, JPEG, or WebP file.";
         addStatus.hidden = false;
         return;
       }
@@ -277,7 +281,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
         if (reading !== job || !dialog.open) return;
       } catch {
         if (reading === job && dialog.open) {
-          addStatus.textContent = "File tidak dapat dibaca.";
+          addStatus.textContent = "Couldn't read the file.";
           addStatus.hidden = false;
         }
         return;
@@ -291,7 +295,7 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
 
     value = value.trim();
     if (!value) {
-      addStatus.textContent = "Masukkan teks, tempel screenshot, atau pilih file yang berisi data.";
+      addStatus.textContent = "Enter text, paste a screenshot, or choose a file with content.";
       addStatus.hidden = false;
       return;
     }
@@ -309,11 +313,11 @@ export function createSourceList(onChange, onAdded, readLocalImage) {
   }
 
   function addImage(label, text) {
-    insert("image", label ? "Gambar · " + label : "Hasil pindai gambar", limitText(text), text.length > SOURCE_LIMIT);
+    insert("image", label ? "Image · " + label : "Image transcription", limitText(text), text.length > SOURCE_LIMIT);
   }
 
   function addManualImage(label, text) {
-    return insert("manual-image", "Gambar · " + label.slice(0, 160), limitText(text), text.length > SOURCE_LIMIT);
+    return insert("manual-image", "Image · " + label.slice(0, 160), limitText(text), text.length > SOURCE_LIMIT);
   }
 
   function clearImage() {

@@ -1,15 +1,15 @@
 const endpoint = "http://127.0.0.1:11434";
 
 const messages = {
-  unreachable: "Ollama tidak dapat dijangkau. Jalankan Ollama lokal dan periksa izin origin ekstensi.",
-  origin: "Ollama menolak akses dari ekstensi ini.",
-  missing: "Model tidak tersedia. Periksa daftar model lokal.",
-  remote: "Pilih model yang berjalan di perangkat ini.",
-  incompatible: "Model ini tidak mendukung percakapan teks.",
-  vision: "Model yang dipilih tidak bisa membaca gambar.",
-  interrupted: "Respons Ollama terputus sebelum selesai.",
-  invalid: "Ollama mengirim respons yang tidak dapat dibaca.",
-  server: "Ollama gagal memproses permintaan. Periksa log Ollama, lalu coba lagi.",
+  unreachable: "Can't reach Ollama. Start Ollama and check that it allows this extension's origin.",
+  origin: "Ollama denied access to this extension.",
+  missing: "The model is unavailable. Check the list of local models.",
+  remote: "Choose a model that runs on this device.",
+  incompatible: "This model doesn't support text chat.",
+  vision: "The selected model doesn't support images.",
+  interrupted: "The Ollama response ended early.",
+  invalid: "Ollama returned an unreadable response.",
+  server: "Ollama couldn't process the request. Check the Ollama logs and try again.",
 };
 
 class OllamaError extends Error {

@@ -1,4 +1,4 @@
-# Baca Halaman
+# Local Page Chat
 
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
 ![Chrome 116+](https://img.shields.io/badge/Chrome-116%2B-4285F4?logo=googlechrome&logoColor=white)
@@ -68,13 +68,13 @@ Model bawaan `gemma4:e4b` juga bisa membaca tulisan pada gambar di halaman, scre
 2. Buka `chrome://extensions` (Chrome) atau `edge://extensions` (Edge).
 3. Aktifkan **Developer mode**.
 4. Klik **Load unpacked** dan pilih subfolder **`extension/`** (yang berisi `manifest.json`).
-5. Salin **ID** ekstensi dari kartu **Baca Halaman** (atau dari **Details**). Sematkan ikonnya lewat menu puzzle agar mudah dibuka.
+5. Salin **ID** ekstensi dari kartu **Local Page Chat** (atau dari **Details**). Sematkan ikonnya lewat menu puzzle agar mudah dibuka.
 
 [Panduan Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Panduan Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/extension-sideloading)
 
 ### 3. Izinkan ekstensi mengakses Ollama
 
-Ollama hanya menerima permintaan dari *origin* yang diizinkan. Tambahkan origin ekstensi ke variabel lingkungan `OLLAMA_ORIGINS` (sekali saja). Alamat lengkapnya juga bisa disalin dari **Pengaturan** di panel. [Dokumentasi origin Ollama](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)
+Ollama hanya menerima permintaan dari *origin* yang diizinkan. Tambahkan origin ekstensi ke variabel lingkungan `OLLAMA_ORIGINS` (sekali saja). Alamat lengkapnya juga bisa disalin dari **Settings** di panel. [Dokumentasi origin Ollama](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)
 
 1. Keluar dari Ollama lewat ikon tray (atau **Ctrl+C** jika menjalankan `ollama serve`).
 2. Buka **Edit environment variables for your account** dari Start Menu.
@@ -99,37 +99,37 @@ Ulangi langkah ini hanya jika ID ekstensi berubah.
 
 ### 4. Cek sambungan
 
-1. Buka halaman web berisi teks, lalu klik ikon **Baca Halaman** atau tekan **Alt+Shift+G**.
-2. Buka **Pengaturan → Cek ulang**. Tunggu status **Ollama lokal tersambung.** dan pastikan **Model lokal** menampilkan `gemma4:e4b`.
+1. Buka halaman web berisi teks, lalu klik ikon **Local Page Chat** atau tekan **Alt+Shift+G**.
+2. Buka **Settings → Check again**. Tunggu status **Connected to local Ollama.** dan pastikan **Local model** menampilkan `gemma4:e4b`.
 
 ## Penggunaan
 
 ### Bertanya tentang halaman
 
-1. Buka panel dari tab yang ingin dibaca. Jika kamu memblok teks, panel mengambil bagian itu. Jika tidak, panel mengambil isi utama halaman atau teks yang dirender. Untuk memperbarui hasil setelah mengubah seleksi, klik **Sumber → Pindai ulang**.
-   Saat pindah tab, klik **Pindai tab aktif** di sidebar. Untuk tab yang belum bisa diakses, Chrome menawarkan izin tambahan lewat **Izinkan akses situs**.
-2. Di **Percakapan**, ketik pertanyaan atau instruksi, lalu klik **Kirim** atau tekan **Enter** (**Shift+Enter** untuk baris baru). Kirim tanpa mengetik untuk meringkas sumber, melanjutkan percakapan tanpa sumber, atau memulai percakapan baru.
+1. Buka panel dari tab yang ingin dibaca. Jika kamu memblok teks, panel mengambil bagian itu. Jika tidak, panel mengambil isi utama halaman atau teks yang dirender. Untuk memperbarui hasil setelah mengubah seleksi, klik **Sources → Rescan**.
+   Saat pindah tab, klik **Scan active tab** di sidebar. Untuk tab yang belum bisa diakses, Chrome menawarkan izin tambahan lewat **Allow site access**.
+2. Di **Chat**, ketik pertanyaan atau instruksi, lalu klik **Send** atau tekan **Enter** (**Shift+Enter** untuk baris baru). Kirim tanpa mengetik untuk meringkas sumber, melanjutkan percakapan tanpa sumber, atau memulai percakapan baru. Ollama menjawab dalam bahasa Inggris secara bawaan. Kamu bisa meminta bahasa lain dalam pesan.
 
 ### Membaca gambar
 
 | Cara | Langkah |
 | --- | --- |
-| Gambar di halaman | Dipindai otomatis jika tidak ada teks yang diblok dan ada gambar relevan yang terlihat utuh. Gunakan **Sumber → Pindai ulang** untuk mencoba lagi. |
-| Screenshot / file | **Sumber → Tambah sumber**, tempel dengan **Ctrl+V** atau pilih file PNG/JPEG/WebP, lalu **Baca gambar**. |
+| Gambar di halaman | Dipindai otomatis jika tidak ada teks yang diblok dan ada gambar relevan yang terlihat utuh. Gunakan **Sources → Rescan** untuk mencoba lagi. |
+| Screenshot / file | **Sources → Add source**, tempel dengan **Ctrl+V** atau pilih file PNG/JPEG/WebP, lalu **Read image**. |
 
 Klik judul sumber gambar untuk memeriksa atau mengoreksi hasilnya. Pertanyaan berikutnya memakai teks yang sudah dikoreksi.
 
 ### Mode Privat
 
-Aktifkan **Samarkan percakapan** di **Pengaturan → Tampilan**, atau tekan **Alt+Shift+P** saat panel fokus. Tulis dan kirim pesan seperti biasa. Draf menghilang saat kolom pesan kehilangan fokus dan tampil lagi saat kamu kembali mengeditnya.
+Aktifkan **Hide chat** di **Settings → Appearance**, atau tekan **Alt+Shift+P** saat panel fokus. Tulis dan kirim pesan seperti biasa. Draf menghilang saat kolom pesan kehilangan fokus dan tampil lagi saat kamu kembali mengeditnya.
 
-Klik **Lihat jawaban** untuk membacanya. Tutup lagi dengan **Tutup jawaban** atau **Esc**. Pratinjau juga tertutup setelah 30 detik, saat berganti tampilan panel, atau saat berpindah tab atau jendela.
+Klik **Show answer** untuk membacanya. Tutup lagi dengan **Hide answer** atau **Esc**. Pratinjau juga tertutup setelah 30 detik, saat berganti tampilan panel, atau saat berpindah tab atau jendela.
 
-Ollama tetap memproses pesan dan sumber yang dipilih secara lokal. Matikan **Samarkan percakapan** di Pengaturan untuk mengakhiri percakapan privat. Pilihan tersimpan untuk panel berikutnya.
+Ollama tetap memproses pesan dan sumber yang dipilih secara lokal. Matikan **Hide chat** di **Settings** untuk mengakhiri percakapan privat. Pilihan tersimpan untuk panel berikutnya.
 
 ### Offline
 
-Setelah Ollama dan model terpasang, ekstensi hanya memanggil API lokal. Buka halaman sumber, putuskan internet, lalu bertanya seperti biasa. Untuk konten yang tidak bisa dimuat offline, gunakan **Tambah sumber** untuk menempel teks atau membuka file TXT/Markdown.
+Setelah Ollama dan model terpasang, ekstensi hanya memanggil API lokal. Buka halaman sumber, putuskan internet, lalu bertanya seperti biasa. Untuk konten yang tidak bisa dimuat offline, gunakan **Add source** untuk menempel teks atau membuka file TXT/Markdown.
 
 ## Privasi
 
@@ -141,13 +141,13 @@ Setelah Ollama dan model terpasang, ekstensi hanya memanggil API lokal. Buka hal
 
 | Gejala | Solusi |
 | --- | --- |
-| **Izin koneksi diperlukan** / Ollama menolak akses | Pastikan `OLLAMA_ORIGINS` cocok dengan ID ekstensi yang dipakai, termasuk awalan `chrome-extension://`. Restart Ollama dari tray, lalu **Cek ulang**. |
+| **Connection permission required** / Ollama menolak akses | Pastikan `OLLAMA_ORIGINS` cocok dengan ID ekstensi yang dipakai, termasuk awalan `chrome-extension://`. Restart Ollama dari tray, lalu **Check again**. |
 | Ollama tidak dapat dijangkau | Buka `http://127.0.0.1:11434` di tab biasa. Jika tidak terbuka, jalankan Ollama dari Start Menu. |
 | `ollama serve` gagal `bind` di port `11434` | Ollama sudah berjalan. Pakai instance itu, atau restart lewat tray setelah mengubah izin. |
-| Model tidak muncul | Jalankan `ollama list`; jika belum ada, `ollama pull gemma4:e4b`, lalu **Cek ulang**. |
+| Model tidak muncul | Jalankan `ollama list`; jika belum ada, `ollama pull gemma4:e4b`, lalu **Check again**. |
 | Perintah `ollama` tidak dikenali | Buka ulang PowerShell setelah instalasi. |
-| Teks tab tidak muncul | Halaman pengaturan browser dan penampil PDF bawaan membatasi akses. Gunakan **Tambah sumber**. |
-| Gambar tidak masuk ke **Sumber** | Pakai model dengan dukungan gambar (mis. `gemma4:e4b`), gulir sampai gambar terlihat utuh, lalu **Pindai ulang**. |
+| Teks tab tidak muncul | Halaman pengaturan browser dan penampil PDF bawaan membatasi akses. Gunakan **Add source**. |
+| Gambar tidak masuk ke **Sources** | Pakai model dengan dukungan gambar (mis. `gemma4:e4b`), gulir sampai gambar terlihat utuh, lalu **Rescan**. |
 
 Setelah mengubah file proyek, klik **Reload** pada kartu ekstensi di `chrome://extensions`, lalu buka panel lagi dari tab sumber.
 

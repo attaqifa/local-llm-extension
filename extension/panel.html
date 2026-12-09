@@ -1,90 +1,90 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Baca Halaman</title>
+    <title>Local Page Chat</title>
     <link rel="stylesheet" href="panel.css">
     <script type="module" src="panel.js"></script>
   </head>
   <body hidden>
-    <nav class="view-switch" aria-label="Tampilan panel">
-      <button id="show-chat" type="button" aria-controls="conversation" aria-current="page">Percakapan</button>
-      <button id="show-sources" type="button" aria-controls="sources-panel">Sumber <span id="source-count">0</span></button>
-      <button id="open-settings" type="button" aria-controls="settings-panel" data-open-settings>Pengaturan</button>
+    <nav class="view-switch" aria-label="Panel views">
+      <button id="show-chat" type="button" aria-controls="conversation" aria-current="page">Chat</button>
+      <button id="show-sources" type="button" aria-controls="sources-panel">Sources <span id="source-count">0</span></button>
+      <button id="open-settings" type="button" aria-controls="settings-panel" data-open-settings>Settings</button>
     </nav>
     <div id="scan-recommendation" hidden>
       <p id="navigation-notice" class="status" role="status" hidden></p>
       <div class="scan-actions">
-        <button id="scan-active-tab" type="button" aria-describedby="scan-access-status">Pindai tab aktif</button>
-        <button id="restart-chat" type="button" hidden>Mulai tanpa tab</button>
+        <button id="scan-active-tab" type="button" aria-describedby="scan-access-status">Scan active tab</button>
+        <button id="restart-chat" type="button" hidden>Start without a tab</button>
       </div>
       <p id="scan-access-status" class="status" role="status"></p>
     </div>
     <main class="workspace" id="workspace">
       <div id="context">
         <header class="page-heading" id="page-context" hidden>
-          <h1 id="tab-title">Halaman aktif</h1>
+          <h1 id="tab-title">Active page</h1>
           <p id="tab-domain" class="meta" hidden></p>
         </header>
         <p id="status" class="status" role="status" aria-atomic="true">
-          Buka Baca Halaman dari tab yang ingin dibaca.
+          Open Local Page Chat from the tab you want to read.
         </p>
         <p id="image-status" class="status" role="status" hidden></p>
         <div id="connection-problem" class="connection-problem" hidden>
           <p id="connection-message" role="status"></p>
-          <button class="text-button" data-open-settings type="button">Periksa</button>
+          <button class="text-button" data-open-settings type="button">Check settings</button>
         </div>
       </div>
-      <section id="sources-panel" data-workspace-view="sources" aria-label="Sumber" hidden>
+      <section id="sources-panel" data-workspace-view="sources" aria-label="Sources" hidden>
         <div class="source-actions">
-          <button id="add-source" data-add-source type="button">Tambah sumber</button>
-          <button id="rescan" type="button" hidden>Pindai ulang</button>
+          <button id="add-source" data-add-source type="button">Add source</button>
+          <button id="rescan" type="button" hidden>Rescan</button>
         </div>
-        <p id="no-sources" class="meta">Belum ada sumber.</p>
+        <p id="no-sources" class="meta">No sources yet.</p>
         <p id="source-status" class="status" role="status" hidden></p>
-        <p id="source-limit" class="status" hidden>Batas gabungan 6.000 karakter. Gunakan Naik untuk mengirim sumber itu lebih dulu.</p>
+        <p id="source-limit" class="status" hidden>Sources share a 6,000-character limit. Select Move up to send a source first.</p>
         <div id="source-list"></div>
-        <p id="private-sources-empty" class="meta">Tidak ada sumber untuk ditampilkan.</p>
+        <p id="private-sources-empty" class="meta">No sources to display.</p>
       </section>
 
-      <section id="settings-panel" data-workspace-view="settings" aria-label="Pengaturan" hidden>
+      <section id="settings-panel" data-workspace-view="settings" aria-label="Settings" hidden>
         <div class="setting-row">
-          <label for="model">Model lokal</label>
+          <label for="model">Local model</label>
           <select id="model" disabled>
-            <option value="">Memuat model…</option>
+            <option value="">Loading models…</option>
           </select>
         </div>
         <div id="thinking-field" class="setting-row" hidden>
           <label for="thinking">Thinking</label>
           <select id="thinking" disabled>
-            <option value="off">Mati</option>
-            <option value="on">Nyala</option>
+            <option value="off">Off</option>
+            <option value="on">On</option>
           </select>
         </div>
         <div class="setting-row">
-          <p id="ollama-status" class="status" role="status">Memeriksa Ollama…</p>
-          <button id="check-models" class="text-button" type="button">Cek ulang</button>
+          <p id="ollama-status" class="status" role="status">Checking Ollama…</p>
+          <button id="check-models" class="text-button" type="button">Check again</button>
         </div>
-        <p id="ollama-origin" class="status" hidden>Tambahkan <code></code> ke OLLAMA_ORIGINS.</p>
+        <p id="ollama-origin" class="status" hidden>Add <code></code> to OLLAMA_ORIGINS.</p>
         <details id="display-settings">
-          <summary>Tampilan</summary>
+          <summary>Appearance</summary>
           <div class="setting-row">
-            <label for="private-mode">Samarkan percakapan</label>
+            <label for="private-mode">Hide chat</label>
             <input id="private-mode" type="checkbox" aria-describedby="privacy-help">
           </div>
-          <p id="privacy-help" class="meta">Judul halaman, sumber, dan riwayat disembunyikan. Sumber terpilih tetap dipakai oleh Ollama lokal. Tekan <kbd>Alt+Shift+P</kbd> saat panel fokus untuk mengaktifkan penyamaran.</p>
+          <p id="privacy-help" class="meta">Hides the page title, sources, and chat history. Ollama still uses the selected sources locally. Press <kbd>Alt+Shift+P</kbd> while the panel is focused to hide the chat.</p>
         </details>
         <p id="privacy-status" class="status" role="status" hidden></p>
       </section>
 
-      <section class="conversation" id="conversation" data-workspace-view="conversation" aria-label="Percakapan">
-        <button id="add-missing-source" data-add-source type="button">Tambah sumber</button>
+      <section class="conversation" id="conversation" data-workspace-view="conversation" aria-label="Chat">
+        <button id="add-missing-source" data-add-source type="button">Add source</button>
         <div id="turns"></div>
         <div id="private-panel">
           <p id="private-status" class="turn-status status" role="status"></p>
           <div id="private-answer" class="turn" hidden>
-            <button id="private-show-answer" class="text-button" type="button" aria-expanded="false" aria-controls="private-preview">Lihat jawaban</button>
+            <button id="private-show-answer" class="text-button" type="button" aria-expanded="false" aria-controls="private-preview">Show answer</button>
             <p id="private-preview" class="turn-answer" hidden></p>
           </div>
         </div>
@@ -93,46 +93,46 @@
 
     <form class="composer" id="composer">
       <div class="composer-box">
-        <label class="screen-reader" for="prompt">Pesan untuk Ollama (opsional)</label>
-        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Tulis pesan atau langsung kirim…"></textarea>
+        <label class="screen-reader" for="prompt">Message to Ollama (optional)</label>
+        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Type a message or press Send…"></textarea>
         <div class="composer-footer">
           <div id="composer-sources" hidden>
             <p id="composer-source-status" class="status" role="status" aria-atomic="true"></p>
-            <button id="manage-sources" class="text-button" type="button" aria-controls="sources-panel">Atur sumber</button>
+            <button id="manage-sources" class="text-button" type="button" aria-controls="sources-panel">Manage sources</button>
           </div>
-          <button id="stop" class="text-button" type="button" hidden>Hentikan</button>
-          <button id="send" class="primary" type="submit" aria-describedby="composer-source-status" disabled>Kirim</button>
+          <button id="stop" class="text-button" type="button" hidden>Stop</button>
+          <button id="send" class="primary" type="submit" aria-describedby="composer-source-status" disabled>Send</button>
         </div>
       </div>
     </form>
 
     <form class="composer" id="private-composer">
       <div class="composer-box">
-        <label class="screen-reader" for="private-input">Pesan untuk Ollama (opsional)</label>
-        <textarea id="private-input" rows="2" maxlength="2000" placeholder="Tulis pesan atau langsung kirim…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <label class="screen-reader" for="private-input">Message to Ollama (optional)</label>
+        <textarea id="private-input" rows="2" maxlength="2000" placeholder="Type a message or press Send…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
         <div class="composer-footer">
-          <button id="private-stop" class="text-button" type="button" hidden>Hentikan</button>
-          <button id="private-send" class="primary" type="submit" disabled>Kirim</button>
+          <button id="private-stop" class="text-button" type="button" hidden>Stop</button>
+          <button id="private-send" class="primary" type="submit" disabled>Send</button>
         </div>
       </div>
     </form>
 
     <dialog id="add-dialog" aria-labelledby="add-heading">
       <form id="source-form">
-        <h2 id="add-heading">Tambah sumber</h2>
-        <label for="source-text">Teks atau gambar dari clipboard</label>
+        <h2 id="add-heading">Add source</h2>
+        <label for="source-text">Paste text or an image</label>
         <textarea id="source-text" rows="4"></textarea>
         <div id="pasted-image" class="source-actions" hidden>
-          <span>Screenshot siap dibaca</span>
-          <button id="clear-pasted-image" class="text-button" type="button">Hapus</button>
+          <span>Screenshot ready to read</span>
+          <button id="clear-pasted-image" class="text-button" type="button">Remove</button>
         </div>
-        <label for="source-file">Atau pilih file</label>
+        <label for="source-file">Or choose a file</label>
         <input type="file" id="source-file" accept=".txt,.md,.markdown,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,image/png,image/jpeg,image/webp" aria-describedby="source-file-formats">
-        <p id="source-file-formats" class="meta">TXT, Markdown, PNG, JPEG, WebP. Gambar maksimal 20 MB.</p>
+        <p id="source-file-formats" class="meta">TXT, Markdown, PNG, JPEG, or WebP. Images up to 20 MB.</p>
         <p id="add-status" class="status" role="status" hidden></p>
         <div class="dialog-actions">
-          <button id="cancel-source" type="button">Batal</button>
-          <button class="primary" type="submit">Tambahkan teks</button>
+          <button id="cancel-source" type="button">Cancel</button>
+          <button class="primary" type="submit">Add text</button>
         </div>
       </form>
     </dialog>
@@ -143,14 +143,14 @@
           <span class="source-label"></span> <span class="source-size meta"></span>
           <span class="source-use meta" hidden></span>
         </summary>
-        <label class="source-editor-label">Isi sumber</label>
+        <label class="source-editor-label">Source text</label>
         <textarea class="source-editor" rows="5" maxlength="6000"></textarea>
-        <p class="source-truncated status" hidden>Sumber ini dipotong pada batas 6.000 karakter.</p>
+        <p class="source-truncated status" hidden>This source was shortened to 6,000 characters.</p>
         <div class="source-actions">
-          <button class="source-up" type="button">Naik</button>
-          <button class="source-down" type="button">Turun</button>
-          <button class="source-copy" type="button">Salin</button>
-          <button class="source-remove" type="button">Hapus</button>
+          <button class="source-up" type="button">Move up</button>
+          <button class="source-down" type="button">Move down</button>
+          <button class="source-copy" type="button">Copy</button>
+          <button class="source-remove" type="button">Remove</button>
         </div>
       </details>
     </template>
@@ -160,7 +160,7 @@
         <p class="turn-question"></p>
         <p class="turn-answer" hidden></p>
         <p class="turn-status status" role="status"></p>
-        <details class="turn-citations"><summary>Sumber jawaban</summary><ul class="turn-sources"></ul></details>
+        <details class="turn-citations"><summary>Sources sent</summary><ul class="turn-sources"></ul></details>
       </article>
     </template>
   </body>
