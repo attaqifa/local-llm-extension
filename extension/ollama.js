@@ -1,9 +1,9 @@
 const endpoint = "http://127.0.0.1:11434";
 
 const messages = {
-  unreachable: "Can't reach Ollama. Start Ollama and check that it allows this extension's origin.",
+  unreachable: "Can't reach Ollama. Start Ollama, then click Check again.",
   origin: "Ollama denied access to this extension.",
-  missing: "The model is unavailable. Check the list of local models.",
+  missing: "The model is unavailable. Choose another model or click Check again.",
   remote: "Choose a model that runs on this device.",
   incompatible: "This model doesn't support text chat.",
   vision: "The selected model doesn't support images.",
@@ -101,6 +101,18 @@ export async function inspectLocalModel(model, signal) {
     thinkingValues = legacyGemma ? [false, true] : [];
   }
   return { thinkingValues, vision: details.capabilities?.includes("vision") === true };
+}
+
+export async function listChatModels(signal) {
+  const models = [];
+  for (const name of await listLocalModels(signal)) {
+    try {
+      models.push({ name, ...await inspectLocalModel(name, signal) });
+    } catch (error) {
+      if (signal.aborted || !["incompatible", "missing", "remote"].includes(error.code)) throw error;
+    }
+  }
+  return models;
 }
 
 export async function streamChat({ model, messages, think = false, signal, onText }) {

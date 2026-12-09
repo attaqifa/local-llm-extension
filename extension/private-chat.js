@@ -98,7 +98,6 @@ export function createPrivateChat(submit, stop) {
     if (busy) status.textContent = "Preparing an answer…";
     else if (checking) status.textContent = "Checking Ollama…";
     else if (notice) status.textContent = notice;
-    else if (!ready) status.textContent = "Check Ollama in Settings.";
     else status.textContent = "";
     if (restoreFocus) (answer ? answerButton : sendButton).focus();
   }

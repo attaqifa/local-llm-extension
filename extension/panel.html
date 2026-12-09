@@ -33,7 +33,7 @@
         <p id="image-status" class="status" role="status" hidden></p>
         <div id="connection-problem" class="connection-problem" hidden>
           <p id="connection-message" role="status"></p>
-          <button class="text-button" data-open-settings type="button">Check settings</button>
+          <button class="text-button" data-open-settings type="button">Open Settings</button>
         </div>
       </div>
       <section id="sources-panel" data-workspace-view="sources" aria-label="Sources" hidden>
@@ -50,8 +50,11 @@
 
       <section id="settings-panel" data-workspace-view="settings" aria-label="Settings" hidden>
         <div class="setting-row">
-          <label for="model">Local model</label>
-          <select id="model" disabled>
+          <div>
+            <label for="model">Local model</label>
+            <p id="model-capabilities" class="meta" hidden></p>
+          </div>
+          <select id="model" aria-describedby="model-capabilities" disabled>
             <option value="">Loading models…</option>
           </select>
         </div>
@@ -64,9 +67,18 @@
         </div>
         <div class="setting-row">
           <p id="ollama-status" class="status" role="status">Checking Ollama…</p>
-          <button id="check-models" class="text-button" type="button">Check again</button>
+          <button id="check-models" class="text-button" type="button" disabled>Check again</button>
         </div>
-        <p id="ollama-origin" class="status" hidden>Add <code></code> to OLLAMA_ORIGINS.</p>
+        <p id="ollama-origin" class="status ollama-help" hidden>
+          Add this extension's origin to <code>OLLAMA_ORIGINS</code>.
+          <code id="ollama-origin-address"></code>
+          Restart Ollama, then click Check again.
+          <a href="https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama" target="_blank" rel="noopener noreferrer">Ollama origin settings</a>
+        </p>
+        <p id="ollama-model-help" class="status ollama-help" hidden>
+          Choose a chat model from the <a href="https://ollama.com/search?c=local" target="_blank" rel="noopener noreferrer">local model catalog</a>.
+          Run <code>ollama pull &lt;model-name&gt;</code> in a terminal, then click Check again.
+        </p>
         <details id="display-settings">
           <summary>Appearance</summary>
           <div class="setting-row">

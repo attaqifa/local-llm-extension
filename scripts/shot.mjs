@@ -89,14 +89,14 @@ const scenarios = {
     const context = page.context();
     await context.route(SCAN_FIXTURE, (route) => route.fulfill({
       contentType: "text/html",
-      body: '<title>Uji pemindaian</title><p id="fallback">Teks cadangan.</p><main><p id="selected">Kota Bogor berada di Jawa Barat.</p><p>Isi utama lainnya.</p></main>',
+      body: '<title>Scan test</title><p id="fallback">Fallback text.</p><main><p id="selected">Bogor is a city in West Java.</p><p>More main content.</p></main>',
     }));
     const tab = await context.newPage();
     try {
       await tab.goto(SCAN_FIXTURE);
       await tab.bringToFront();
       const selectText = () => tab.locator("#selected").evaluate((paragraph) => {
-        window.getSelection().setBaseAndExtent(paragraph.firstChild, 5, paragraph.firstChild, 10);
+        window.getSelection().setBaseAndExtent(paragraph.firstChild, 0, paragraph.firstChild, 5);
       });
       await selectText();
       await page.locator("#scan-active-tab").click();
@@ -110,11 +110,11 @@ const scenarios = {
 
       await tab.evaluate(() => window.getSelection().removeAllRanges());
       await page.locator("#rescan").click();
-      await assertSource("Page text", "Kota Bogor berada di Jawa Barat.\nIsi utama lainnya.");
+      await assertSource("Page text", "Bogor is a city in West Java.\nMore main content.");
 
       await tab.locator("main").evaluate((main) => main.remove());
       await page.locator("#rescan").click();
-      await page.waitForFunction(() => document.querySelector(".source-editor")?.value === "Teks cadangan.");
+      await page.waitForFunction(() => document.querySelector(".source-editor")?.value === "Fallback text.");
       assert.equal(await page.locator("#mode, [data-pick-area]").count(), 0);
     } finally {
       // Keep the source tab open until the panel screenshot has been captured.
@@ -123,8 +123,8 @@ const scenarios = {
   },
   "page-navigation": async (page) => {
     const context = page.context();
-    const first = "Isi halaman pertama.";
-    const second = "Isi halaman kedua.";
+    const first = "First page content.";
+    const second = "Second page content.";
     const pages = `${SCAN_FIXTURE}/**`;
     await context.route(pages, (route) => route.fulfill({
       contentType: "text/html",
@@ -144,13 +144,13 @@ const scenarios = {
       await tab.bringToFront();
       await scanButton.click();
       await page.waitForFunction(() => document.querySelector("#source-count").textContent === "1");
-      await addSource(page, "Catatan halaman pertama.");
+      await addSource(page, "Notes from the first page.");
       await page.click("#show-chat");
-      await prompt.fill("Ringkas halaman pertama.");
+      await prompt.fill("Summarize the first page.");
       const oldMessages = await sendChat(page, () => page.click("#send"));
       assert.match(oldMessages.at(-1).content, new RegExp(first));
 
-      await prompt.fill("Ringkas halaman ini.");
+      await prompt.fill("Summarize this page.");
       await tab.goto(`${SCAN_FIXTURE}/second`);
       await notice.getByText("The page changed.", { exact: false }).waitFor();
       assert.equal(await previousTurns.count(), 1);
@@ -162,16 +162,16 @@ const scenarios = {
       await scanButton.click();
       await notice.waitFor({ state: "hidden" });
       assert.equal(await previousTurns.count(), 0);
-      assert.equal(await prompt.inputValue(), "Ringkas halaman ini.");
+      assert.equal(await prompt.inputValue(), "Summarize this page.");
       const messages = await sendChat(page, () => page.click("#send"));
       assert.equal(messages.length, 2);
       assert.match(messages.at(-1).content, new RegExp(second));
-      assert.equal(messages.at(-1).content.includes("halaman pertama"), false);
+      assert.equal(messages.at(-1).content.toLowerCase().includes("first page"), false);
 
       await page.bringToFront();
       await page.keyboard.press("Alt+Shift+P");
       const privateInput = page.locator("#private-input");
-      await privateInput.fill("Percakapan berikutnya.");
+      await privateInput.fill("Let's start a new conversation.");
       await tab.goto(`${SCAN_FIXTURE}/first`);
       await notice.getByText("The context changed.", { exact: false }).waitFor();
       assert.equal(await scanButton.isVisible(), false);
@@ -179,10 +179,10 @@ const scenarios = {
       await page.locator("#restart-chat").click();
       await notice.waitFor({ state: "hidden" });
       await privateInput.click();
-      assert.equal(await privateInput.inputValue(), "Percakapan berikutnya.");
+      assert.equal(await privateInput.inputValue(), "Let's start a new conversation.");
       const withoutTab = await sendChat(page, () => page.click("#private-send"), "#private-show-answer");
       assert.equal(withoutTab.length, 2);
-      assert.equal(withoutTab.at(-1).content, "Percakapan berikutnya.");
+      assert.equal(withoutTab.at(-1).content, "Let's start a new conversation.");
     } finally {
       await page.evaluate(() => chrome.storage.local.set({ privateMode: false }));
       await context.unroute(pages);
@@ -207,7 +207,7 @@ const scenarios = {
   },
   "source-budget": async (page) => {
     const longText = "a".repeat(6000);
-    const note = "Catatan penting";
+    const note = "Important note";
     await addSource(page, longText);
     await addSource(page, note);
     const first = page.locator(".source").filter({ hasText: "Note 1" });

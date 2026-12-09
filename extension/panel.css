@@ -67,7 +67,9 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .setting-row label { margin: 0; font-size: 13px; color: inherit; }
 .setting-row select { max-width: 68%; }
 .setting-row button { flex: none; }
-#ollama-origin { margin-top: 12px; }
+.ollama-help { margin-top: 12px; overflow-wrap: anywhere; }
+.ollama-help a { color: var(--accent); text-underline-offset: 2px; }
+#ollama-origin-address { display: block; margin-block: 4px; color: var(--ink); user-select: all; }
 #display-settings { margin-top: 12px; }
 #display-settings > .setting-row { padding: 7px 3px; border: 0; }
 #private-mode { inline-size: 18px; block-size: 18px; accent-color: var(--accent); }
@@ -102,7 +104,8 @@ dialog .meta, dialog .status { margin-top: 6px; }
 .dialog-actions { justify-content: flex-end; margin-top: 16px; }
 body:not([data-private]) :is(#private-panel, #private-composer, #private-sources-empty),
 body[data-private] :is(#scan-recommendation:not(.context-changed), #scan-active-tab, #scan-access-status,
-  #context, #turns, #composer, #add-missing-source, #add-dialog),
+  #turns, #composer, #add-missing-source, #add-dialog),
+body[data-private] #context > :not(#connection-problem),
 body[data-private] #sources-panel > :not(#private-sources-empty) { display: none; }
 body[data-private] #source-count { visibility: hidden; }
 #private-status:empty { margin: 0; }
