@@ -64,10 +64,10 @@ async function mockOllama(context) {
 }
 
 // ---- Scenarios ------------------------------------------------------------
-async function addSource(page) {
+async function addSource(page, text = SAMPLE) {
   await page.click("#show-sources");
   await page.click("#add-source");
-  await page.fill("#source-text", SAMPLE);
+  await page.fill("#source-text", text);
   await page.click('#source-form button[type="submit"]');
   await page.waitForFunction(() => document.querySelector("#add-dialog")?.open === false);
 }
@@ -137,6 +137,34 @@ const scenarios = {
     await page.fill("#prompt", "Apa itu fotosintesis?");
     const messages = await sendChat(page, () => page.click("#send"));
     assert.match(messages.at(-1).content, /^Apa itu fotosintesis\?/);
+  },
+  "source-budget": async (page) => {
+    const longText = "a".repeat(6000);
+    const note = "Catatan penting";
+    await addSource(page, longText);
+    await addSource(page, note);
+    const first = page.locator(".source").filter({ hasText: "Catatan 1" });
+    const second = page.locator(".source").filter({ hasText: "Catatan 2" });
+    const summary = page.locator("#composer-source-status");
+    assert.equal(await second.locator(".source-use").innerText(), "Tidak dikirim karena batas tercapai");
+    assert.equal(await second.evaluate((row) => row.open), false);
+
+    await page.click("#show-chat");
+    assert.equal(await page.locator("#source-count").innerText(), "1/2");
+    assert.equal(await summary.innerText(), "1 dari 2 sumber akan dikirim");
+    const extractSources = (messages) => JSON.parse(messages.at(-1).content.split("\n\nData sumber (JSON): ")[1]);
+    const before = extractSources(await sendChat(page, () => page.click("#send")));
+    assert.deepEqual(before.map(({ text }) => text), [longText]);
+
+    await page.locator("#manage-sources").press("Enter");
+    assert.equal(await page.locator(":focus").getAttribute("id"), "add-source");
+    await second.locator("summary").click();
+    await second.locator(".source-up").click();
+    assert.equal(await first.locator(".source-use").innerText(), "Dipotong agar muat dalam batas gabungan");
+    await page.click("#show-chat");
+    assert.equal(await summary.innerText(), "2 dari 2 sumber akan dikirim · 1 dipotong");
+    const after = extractSources(await sendChat(page, () => page.click("#send")));
+    assert.deepEqual(after.map(({ text }) => text), [note, longText.slice(0, 6000 - note.length)]);
   },
   "blank-with-source": async (page) => {
     await addSource(page);

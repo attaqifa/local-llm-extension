@@ -18,6 +18,8 @@ const sourceToggle = document.querySelector("#show-sources");
 const chatToggle = document.querySelector("#show-chat");
 const settingsButton = document.querySelector("#open-settings");
 const composers = document.querySelectorAll(".composer");
+const composerSources = document.querySelector("#composer-sources");
+const composerSourceStatus = document.querySelector("#composer-source-status");
 const context = document.querySelector("#context");
 const rescanButton = document.querySelector("#rescan");
 const displaySettings = document.querySelector("#display-settings");
@@ -53,7 +55,13 @@ const chat = createChat(() => {
   cancelImage();
   showView("conversation");
 }, cancelImage);
-const sources = createSourceList(chat.setSources, () => showView("sources"), readLocalImage);
+const sources = createSourceList((included, { total, partial }) => {
+  chat.setSources(included);
+  composerSources.hidden = total === 0;
+  const summary = total ? `${included.length} dari ${total} sumber akan dikirim` : "";
+  const message = partial ? `${summary} · ${partial} dipotong` : summary;
+  if (composerSourceStatus.textContent !== message) composerSourceStatus.textContent = message;
+}, () => showView("sources"), readLocalImage);
 
 function setPrivacy(enabled) {
   const changed = enabled !== document.body.hasAttribute("data-private");
@@ -401,6 +409,10 @@ chrome.tabs.onReplaced.addListener((added, removed) => {
 });
 sourceToggle.addEventListener("click", () => showView("sources"));
 chatToggle.addEventListener("click", () => showView("conversation"));
+document.querySelector("#manage-sources").addEventListener("click", () => {
+  showView("sources");
+  document.querySelector("#add-source").focus();
+});
 rescanButton.addEventListener("click", () => {
   source.skipImage = false;
   void scan();
