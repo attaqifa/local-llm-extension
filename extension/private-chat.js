@@ -98,7 +98,6 @@ export function createPrivateChat(submit, stop) {
     if (busy) status.textContent = "Menyiapkan jawaban…";
     else if (checking) status.textContent = "Memeriksa Ollama…";
     else if (notice) status.textContent = notice;
-    else if (!ready) status.textContent = "Periksa Ollama di Pengaturan.";
     else status.textContent = "";
     if (restoreFocus) (answer ? answerButton : sendButton).focus();
   }

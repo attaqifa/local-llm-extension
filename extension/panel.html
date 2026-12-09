@@ -33,7 +33,7 @@
         <p id="image-status" class="status" role="status" hidden></p>
         <div id="connection-problem" class="connection-problem" hidden>
           <p id="connection-message" role="status"></p>
-          <button class="text-button" data-open-settings type="button">Periksa</button>
+          <button class="text-button" data-open-settings type="button">Buka Pengaturan</button>
         </div>
       </div>
       <section id="sources-panel" data-workspace-view="sources" aria-label="Sumber" hidden>
@@ -50,8 +50,11 @@
 
       <section id="settings-panel" data-workspace-view="settings" aria-label="Pengaturan" hidden>
         <div class="setting-row">
-          <label for="model">Model lokal</label>
-          <select id="model" disabled>
+          <div>
+            <label for="model">Model lokal</label>
+            <p id="model-capabilities" class="meta" hidden></p>
+          </div>
+          <select id="model" aria-describedby="model-capabilities" disabled>
             <option value="">Memuat model…</option>
           </select>
         </div>
@@ -64,9 +67,18 @@
         </div>
         <div class="setting-row">
           <p id="ollama-status" class="status" role="status">Memeriksa Ollama…</p>
-          <button id="check-models" class="text-button" type="button">Cek ulang</button>
+          <button id="check-models" class="text-button" type="button" disabled>Cek ulang</button>
         </div>
-        <p id="ollama-origin" class="status" hidden>Tambahkan <code></code> ke OLLAMA_ORIGINS.</p>
+        <p id="ollama-origin" class="status ollama-help" hidden>
+          Tambahkan alamat ekstensi ini ke <code>OLLAMA_ORIGINS</code>.
+          <code id="ollama-origin-address"></code>
+          Buka ulang Ollama, lalu klik Cek ulang.
+          <a href="https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama" target="_blank" rel="noopener noreferrer">Panduan izin Ollama</a>
+        </p>
+        <p id="ollama-model-help" class="status ollama-help" hidden>
+          Pilih model percakapan di <a href="https://ollama.com/search?c=local" target="_blank" rel="noopener noreferrer">katalog model lokal</a>.
+          Jalankan <code>ollama pull &lt;nama-model&gt;</code> di terminal, lalu klik Cek ulang.
+        </p>
         <details id="display-settings">
           <summary>Tampilan</summary>
           <div class="setting-row">

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listLocalModels, streamChat } from "../extension/ollama.js";
+import { listChatModels, listLocalModels, streamChat } from "../extension/ollama.js";
 
 const origin = "http://127.0.0.1:11434";
 const model = "gemma4:e4b";
@@ -26,6 +26,33 @@ test("lists unique local models and excludes remote entries and aliases", async 
     ] });
   });
   assert.deepEqual(await listLocalModels(signal()), [model, "other:latest"]);
+});
+
+test("discovers a single compatible alternative and keeps its image support", async (t) => {
+  const names = ["embed:latest", "gone:latest", "remote-alias", "vision:latest"];
+  const inspected = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.endsWith("/api/tags")) return Response.json({ models: names.map((name) => ({ name })) });
+    assert.equal(url, origin + "/api/show");
+    const { model: name } = JSON.parse(options.body);
+    inspected.push(name);
+    if (name === "embed:latest") return Response.json({ capabilities: ["embedding"] });
+    if (name === "gone:latest") return new Response(null, { status: 404 });
+    if (name === "remote-alias") return Response.json({ remote_model: "distant" });
+    return Response.json({ capabilities: ["completion", "vision"] });
+  });
+  assert.deepEqual(await listChatModels(signal()), [
+    { name: "vision:latest", thinkingValues: [], vision: true },
+  ]);
+  assert.deepEqual(inspected, names);
+});
+
+test("reports permission errors while checking compatible models", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/api/tags")) return Response.json({ models: [{ name: model }] });
+    return new Response(null, { status: 403 });
+  });
+  await assert.rejects(listChatModels(signal()), { code: "origin" });
 });
 
 test("streams text split across JSON records and UTF-8 bytes", async (t) => {
