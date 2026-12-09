@@ -57,7 +57,7 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 .source[open] { padding-bottom: 12px; }
 .source-label { font-weight: 600; }
 .source:not([open]) .source-size { display: none; }
-.source-size { display: block; margin-left: 16px; font-weight: 400; }
+.source-size, .source-use { display: block; margin-left: 16px; font-weight: 400; }
 .source-editor { max-height: 46vh; }
 .source-actions button { font-size: 12px; }
 .source:only-child :is(.source-up, .source-down) { display: none; }
@@ -87,6 +87,8 @@ summary { cursor: pointer; padding: 7px 3px; overflow-wrap: anywhere; }
 :is(#prompt, #private-input)::placeholder { color: var(--secondary); }
 .composer-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 5px; }
 .composer-footer button { flex: none; }
+#composer-sources { min-width: 0; margin-inline-end: auto; padding-inline: 3px; }
+#manage-sources { padding-inline: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .primary, :is(#stop, #private-stop) { border-color: var(--accent); background: var(--accent); color: white; padding-inline: 15px; }
 .primary:enabled:hover, :is(#stop, #private-stop):hover { background: #20303f; }
 .primary:disabled { background: #e9e8ee; border-color: transparent; color: #656372; opacity: 1; }
