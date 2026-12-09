@@ -48,7 +48,7 @@ Model bawaan `gemma4:e4b` juga bisa membaca tulisan pada gambar di halaman, scre
 ### 1. Pasang Ollama dan unduh model
 
 1. Unduh dan jalankan installer [Ollama untuk Windows](https://ollama.com/download/windows), lalu buka **Ollama** dari Start Menu.
-2. Di PowerShell, unduh model dan pastikan model muncul di daftar:
+2. Jika belum punya model percakapan lokal, unduh model pilihanmu dari [katalog Ollama](https://ollama.com/search?c=local). Contoh di PowerShell:
 
    ```powershell
    ollama pull gemma4:e4b
@@ -100,7 +100,7 @@ Ulangi langkah ini hanya jika ID ekstensi berubah.
 ### 4. Cek sambungan
 
 1. Buka halaman web berisi teks, lalu klik ikon **Baca Halaman** atau tekan **Alt+Shift+G**.
-2. Buka **Pengaturan → Cek ulang**. Tunggu status **Ollama lokal tersambung.** dan pastikan **Model lokal** menampilkan `gemma4:e4b`.
+2. Panel otomatis memakai satu-satunya model percakapan lokal yang kompatibel. Buka **Pengaturan** untuk memilih model lain atau melihat apakah model mendukung gambar. Setelah memasang model baru, klik **Cek ulang**.
 
 ## Penggunaan
 
